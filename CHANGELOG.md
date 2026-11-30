@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased: store page and ratings
+## 0.3.2 (iOS build; Android gets it in its next update)
 
+- Also in this build: the startup fix from the Android work below (the game gets its saved progress and purchases
+  inside the page itself).
 - Store screenshots get a caption above a framed phone ("Pick the winner", "Can it escape?" and so on), with no
   "Shared sim" tag and a few days' score instead of zeros. The plain shots stay in `screens/store/raw/`. Same for
   the Play screenshots.
