@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: store page and ratings
+
+- Store screenshots get a caption above a framed phone ("Pick the winner", "Can it escape?" and so on), with no
+  "Shared sim" tag and a few days' score instead of zeros. The plain shots stay in `screens/store/raw/`. Same for
+  the Play screenshots.
+- New App Store subtitle ("Satisfying ball & marble races") and keywords that don't repeat the name or subtitle;
+  the Play short description matches.
+- The website shows Safari's "Get the app" banner on iPhones (index and support pages).
+- The apps ask for a rating through Apple's or Google's own prompt after three right picks in a row, at most every
+  120 days (Apple and Google limit it further). Needs a new native build (`expo-store-review`).
+
 ## Unreleased: Android
 
 - Android app for Google Play (package `com.rhettlindell.orbitarena`, same as iOS): purchases through Google Play

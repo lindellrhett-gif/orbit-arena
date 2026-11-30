@@ -12,6 +12,7 @@ import {
 } from 'expo-iap';
 import * as Sharing from 'expo-sharing';
 import * as SplashScreen from 'expo-splash-screen';
+import * as StoreReview from 'expo-store-review';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, Platform, Share, StyleSheet, View } from 'react-native';
@@ -29,6 +30,22 @@ const OWNED_KEY = 'orbit-arena:owned';
 // Pages load as if from the website, so share links and the privacy page resolve to the live site.
 const BASE_URL = 'https://lindellrhett-gif.github.io/orbit-arena/';
 const BG = '#07080e';
+// When the rating prompt was last asked for. Apple and Google also cap how often the prompt really shows.
+const REVIEW_KEY = 'orbit-arena:review-asked';
+const REVIEW_EVERY_MS = 120 * 24 * 60 * 60 * 1000;
+
+// Asks Apple or Google to show their rating prompt, at most every 120 days. The page asks at good moments.
+async function askForReview() {
+  try {
+    const last = Number(await AsyncStorage.getItem(REVIEW_KEY)) || 0;
+    if (Date.now() - last < REVIEW_EVERY_MS) return;
+    if (!(await StoreReview.hasAction())) return;
+    await AsyncStorage.setItem(REVIEW_KEY, String(Date.now()));
+    await StoreReview.requestReview();
+  } catch {
+    // No prompt is fine.
+  }
+}
 
 type Message =
   | { type: 'haptic'; kind: 'light' | 'success' | 'warning' }
@@ -38,6 +55,7 @@ type Message =
   | { type: 'file-start'; id: string; name: string; mime: string }
   | { type: 'file-chunk'; id: string; data: string }
   | { type: 'file-end'; id: string }
+  | { type: 'review' }
   | { type: 'iap-init' }
   | { type: 'iap-buy'; id: string }
   | { type: 'iap-restore' }
@@ -285,6 +303,9 @@ export default function App() {
         break;
       case 'iap-restore':
         void restore();
+        break;
+      case 'review':
+        void askForReview();
         break;
       case 'back-unhandled':
         BackHandler.exitApp();

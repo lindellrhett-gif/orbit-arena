@@ -1,15 +1,17 @@
 // App Store screenshots at the 6.9-inch size (1320x2868): npm run build && node scripts/store-screens.mjs [outDir]
+// Each shot is taken plain into [outDir]/raw, then framed under a caption into [outDir] (the ones to upload). The
+// caption is what search shoppers read: the first three shots show in search results.
 // A 440x956 phone at 3x with the iPhone's safe areas added by hand (Chromium has no notch). The Extras shot runs
 // the page as the app does, with example prices, so the cards show prices rather than "In the app".
 // Google Play: node scripts/store-screens.mjs screens/play/phone android  (1080x1920, 9:16: Play allows at most
 // 2:1, so the iPhone shots don't fit; a 360x640 phone at 3x with an Android status bar's space).
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { preview } from 'vite';
 
 const out = process.argv[2] ?? 'screens/store';
 const android = process.argv[3] === 'android';
-mkdirSync(out, { recursive: true });
+mkdirSync(`${out}/raw`, { recursive: true });
 const server = await preview({ preview: { port: 4180 }, logLevel: 'error' });
 const base = server.resolvedUrls.local[0];
 const SAFE = android
@@ -30,9 +32,20 @@ async function open(query, { native = false } = {}) {
     }, android);
   }
   await page.goto(`${base}${query ? `?${query}` : ''}`);
-  await page.addStyleTag({ content: SAFE });
+  // The "SHARED SIM" tag is there because each shot opens a share link; a store shopper wouldn't see it.
+  await page.addStyleTag({ content: `${SAFE} #tag { display: none !important; }` });
   return page;
 }
+
+// [file, headline, line under it]
+const CAPTIONS = {
+  '1-pick': ['Pick the winner', 'Then watch the physics decide'],
+  '2-race': ['Races & flag battles', '7 kinds of satisfying sims'],
+  '3-escape': ['Can it escape?', 'Every bounce plays a melody'],
+  '4-result': ['Keep your streak', '3 new daily sims for everyone'],
+  '5-build': ['Build your own sim', 'Save the video and share it anywhere'],
+  '6-extras': ['No ads. No account.', 'Optional one-time extras'],
+};
 
 const shots = [
   ['1-pick', 'v=1&k=battle&s=7&m=canon&colors=red,blue,green,yellow,orange,purple', async (p) => {
@@ -78,9 +91,38 @@ const shots = [
 for (const [name, query, act, native] of shots) {
   const page = await open(query, { native });
   await act(page);
-  await page.screenshot({ path: `${out}/${name}.png` });
+  // A player a few days in, not a first launch at zero.
+  await page.evaluate(() => {
+    document.querySelector('#points').textContent = '★ 420';
+    document.querySelector('#streak').textContent = '🔥 6';
+  });
+  await page.screenshot({ path: `${out}/raw/${name}.png` });
   await page.close();
+  await frame(name);
   console.log(`${out}/${name}.png`);
 }
+async function frame(name) {
+  const [title, sub] = CAPTIONS[name];
+  const shot = readFileSync(`${out}/raw/${name}.png`).toString('base64');
+  const font = (w) => readFileSync(`node_modules/@fontsource/saira-semi-condensed/files/saira-semi-condensed-latin-${w}-normal.woff2`).toString('base64');
+  const W = viewport.width, H = viewport.height;
+  const page = await context.newPage();
+  await page.setContent(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+    @font-face { font-family: S; font-weight: 800; src: url(data:font/woff2;base64,${font(800)}); }
+    @font-face { font-family: S; font-weight: 500; src: url(data:font/woff2;base64,${font(500)}); }
+    html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; }
+    body { background: radial-gradient(120% 60% at 50% 0%, #2a1650 0%, #07080e 60%); color: #f2f3ff; font-family: S, sans-serif;
+      display: flex; flex-direction: column; align-items: center; }
+    h1 { margin: ${H * 0.055}px 20px 0; font-size: ${W * 0.082}px; font-weight: 800; line-height: 1.05; text-align: center;
+      background: linear-gradient(90deg, #ff4fd8, #8b5cff 55%, #38bdf8); -webkit-background-clip: text; color: transparent; }
+    p { margin: ${H * 0.012}px 20px 0; font-size: ${W * 0.048}px; font-weight: 500; color: rgba(242,243,255,.75); text-align: center; }
+    img { margin-top: ${H * 0.035}px; height: ${H * (android ? 0.7 : 0.76)}px; border-radius: ${W * 0.07}px;
+      box-shadow: 0 0 0 2px rgba(255,255,255,.14), 0 0 ${W * 0.12}px rgba(139,92,255,.45); }
+  </style><h1>${title}</h1><p>${sub}</p><img src="data:image/png;base64,${shot}">`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: `${out}/${name}.png` });
+  await page.close();
+}
+
 await browser.close();
 server.httpServer.close();

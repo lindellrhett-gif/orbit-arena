@@ -11,7 +11,8 @@ type NativeMessage =
   | { type: 'file-end'; id: string }
   | { type: 'iap-init' }
   | { type: 'iap-buy'; id: string }
-  | { type: 'iap-restore' };
+  | { type: 'iap-restore' }
+  | { type: 'review' };
 
 /** Messages from the native side (in-app purchases). */
 export type FromNative =
@@ -48,6 +49,11 @@ export function onNative(handler: (msg: FromNative) => void): void {
 
 export function tapHaptic(): void {
   if (isNative) post({ type: 'haptic', kind: 'light' });
+}
+
+/** A good moment to ask for a rating (the app decides whether to, and Apple or Google whether to show it). */
+export function askForReview(): void {
+  if (isNative) post({ type: 'review' });
 }
 
 export function resultHaptic(won: boolean): void {

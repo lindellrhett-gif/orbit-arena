@@ -9,7 +9,7 @@ import {
   type FeedItem, dailyItems, dateKey, guessLine, pickOptions, pickPrompt, pointsFor, randomItem, sharedItem,
   winningKey,
 } from './app/feed';
-import { isNative, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
+import { askForReview, isNative, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
 import { type ProductId, has, initShop, onShopChange } from './app/shop';
 import { openShop } from './app/shopView';
 import {
@@ -186,6 +186,8 @@ function showCard(): void {
     if (won) {
       el.resultBig.textContent = `You called it! +${pts} ★`;
       el.resultSub.textContent = store.stats.streak > 1 ? `🔥 ${store.stats.streak} in a row` : resultLine();
+      // Three right in a row: the player is enjoying it. Wait for the card to settle before the prompt.
+      if (store.stats.streak === 3) setTimeout(askForReview, 1500);
     } else {
       const mine = opts.find((o) => o.key === picked)?.label ?? picked;
       const g = guessLine(sim);

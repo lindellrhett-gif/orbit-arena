@@ -25,7 +25,7 @@ Package name is fixed by the first upload: `com.rhettlindell.orbitarena` (same a
 
 **Short description** (80 max)
 
-Pick the winner, watch the physics play out. Every bounce plays a melody.
+Satisfying ball & marble races. Pick the winner; every bounce plays a melody.
 
 **Full description** (4000 max)
 

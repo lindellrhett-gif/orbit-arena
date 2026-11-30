@@ -2,7 +2,9 @@
 
 Everything Orbit Arena needs in App Store Connect, ready to paste. Lengths are within Apple's limits (checked when
 written). Screenshots: `npm run build`, then `node scripts/store-screens.mjs` (writes `screens/store/`, 1320x2868, the
-6.9-inch size; App Store Connect scales it down for smaller iPhones).
+6.9-inch size; App Store Connect scales it down for smaller iPhones). Upload the captioned ones in `screens/store/`
+in order 1-6: the first three show in search results. The plain shots are in `screens/store/raw/` (use
+`raw/6-extras.png` as the in-app purchase review screenshot).
 
 ## Before anything else (Rhett)
 
@@ -12,7 +14,7 @@ written). Screenshots: `npm run build`, then `node scripts/store-screens.mjs` (w
 ## In-app purchases
 
 Monetization → In-App Purchases → +. Type **Non-Consumable** for all five. Product IDs can never change or be reused.
-Review screenshot for each: `screens/store/6-extras.png`. Review note for each: *"Open the menu (top right), tap
+Review screenshot for each: `screens/store/raw/6-extras.png`. Review note for each: *"Open the menu (top right), tap
 See extras."*
 
 | Reference name | Product ID | Price | Display name | Description |
@@ -31,7 +33,7 @@ The first in-app purchases have to be submitted together with an app version: on
 | Field | Value |
 |---|---|
 | Name | Orbit Arena: Physics Sims (from 0.3.1; 0.3.0 shipped as "Orbit Arena". Another iOS game named "Orbit Arena" came out 2026-04-10, so the store name adds what the app is. The home-screen name stays "Orbit Arena".) |
-| Subtitle | Pick the winner. Watch it go. |
+| Subtitle | Satisfying ball & marble races (from 2026-11-30; was "Pick the winner. Watch it go.", which has no words people search for. Search reads the name, subtitle and keywords together, so none of their words repeat.) |
 | Primary category | Games → Casual |
 | Secondary category | Entertainment |
 | Age rating | 4+ (answer None to everything, including Simulated Gambling: points are a score, nothing is wagered) |
@@ -50,9 +52,13 @@ The first in-app purchases have to be submitted together with an app version: on
 Satisfying physics sims you can play. Pick a color, a country or a marble, watch the run, and every bounce plays a
 classic melody.
 
-**Keywords**
+**Keywords** (99 of 100; from 2026-11-30)
 
-physics,satisfying,marble race,bounce,ball,escape,color battle,countries,relaxing,melody,simulation
+oddly,asmr,bouncing,escape,ring,color,battle,flag,countries,gravity,relaxing,melody,simulator,guess
+
+No spaces after commas, and no words already in the name (orbit, arena, physics, sims) or subtitle (satisfying,
+ball, marble, races): Apple combines them, so "oddly" + "satisfying" matches "oddly satisfying". Plurals and
+singulars are mostly matched for you.
 
 **Description**
 
