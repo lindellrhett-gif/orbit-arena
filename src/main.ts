@@ -2,6 +2,7 @@ import '@fontsource/saira-semi-condensed/latin-600.css';
 import '@fontsource/saira-semi-condensed/latin-700.css';
 import './style.css';
 
+import { MELODIES } from './audio/melodies';
 import { Synth } from './audio/synth';
 import { type BuildResult, openBuilder } from './app/builder';
 import { EXPORT_WIDTH, HD_EXPORT_WIDTH, VideoRecorder, deliverFile, fileExtension, recordingMime } from './app/export';
@@ -17,7 +18,7 @@ import {
 } from './app/store';
 import { cleanCredit, specToYaml } from './app/submit';
 import { flagCss, preloadFlags } from './render/flags';
-import { CLASSIC, cleanLook } from './render/looks';
+import { CLASSIC, SKINS, TRAILS, cleanLook } from './render/looks';
 import { FONT, Renderer, type View } from './render/renderer';
 import { pickSeedWithin } from './sim/seeds';
 import { FPS, H, RaceSim, type Sim, W, createSim, dryRun } from './sim/sim';
@@ -40,6 +41,7 @@ const el = {
   menuClose: $('menu-close'), drawer: $('drawer'), scrim: $('scrim'), stats: $('stats'), daily: $('daily'),
   optSound: $<HTMLInputElement>('opt-sound'), optMotion: $<HTMLInputElement>('opt-motion'), toast: $('toast'),
   version: $('version'), builder: $('builder'), shop: $('shop'), extrasBtn: $('extras-btn'), extrasNote: $('extras-note'),
+  upsell: $('upsell'),
 };
 
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -92,8 +94,32 @@ function buildQueue(): void {
   if (queue.length === 0) queue.push(randomItem(undefined, has('melodies')));
 }
 
+/** Random sims played this session, for spacing out samples of the extras. */
+let randomPlayed = 0;
+
+/**
+ * Every fifth random sim (starting with the third) shows off an extra the player doesn't own, labeled as a preview:
+ * a skin and trail, or a Melody Pack tune. Only the look or the tune changes, never the physics or the points.
+ */
+function withSample(next: FeedItem): FeedItem {
+  if (next.tag || next.dailyKey) return next;
+  randomPlayed++;
+  if (randomPlayed % 5 !== 3) return next;
+  const wants = [!has('skins') && 'skins', !has('melodies') && 'melodies'].filter(Boolean) as ('skins' | 'melodies')[];
+  if (!wants.length) return next;
+  const kind = wants[Math.floor(randomPlayed / 5) % wants.length];
+  const any = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
+  if (kind === 'skins') {
+    const skin = any(SKINS.filter((s) => s.id !== 'classic')).id;
+    const trail = any(TRAILS.filter((t) => t.id !== 'classic')).id;
+    return { ...next, tag: 'SKIN PREVIEW', sample: { kind, skin, trail } };
+  }
+  const pack = (Object.keys(MELODIES) as (keyof typeof MELODIES)[]).filter((m) => MELODIES[m].pack);
+  return { ...next, spec: { ...next.spec, melody: any(pack) }, tag: 'MELODY PACK', sample: { kind } };
+}
+
 function nextItem(): FeedItem {
-  const next = queue.shift() ?? randomItem(lastKind, has('melodies'));
+  const next = withSample(queue.shift() ?? randomItem(lastKind, has('melodies')));
   if (queue.length === 0) {
     // Prepare the following sim while this one plays, so Next is instant.
     setTimeout(() => { if (queue.length === 0) queue.push(randomItem(next.spec.kind, has('melodies'))); }, 400);
@@ -114,6 +140,8 @@ function load(next: FeedItem, watchOnly = false): void {
   picked = null;
   el.result.hidden = true;
   el.submitSheet.hidden = true;
+  setUpsell(null);
+  renderer.look = next.sample?.kind === 'skins' ? cleanLook(next.sample.skin, next.sample.trail) : ownLook();
   el.tag.hidden = !next.tag;
   el.tag.textContent = next.tag;
   if (next.spec.countries?.length) void preloadFlags().then(() => draw());
@@ -202,7 +230,22 @@ function showCard(): void {
     el.resultSub.textContent = resultLine();
   }
   updateScore();
+  const s = item.sample;
+  if (s?.kind === 'skins' && !has('skins')) {
+    const skin = SKINS.find((x) => x.id === s.skin)?.name, trail = TRAILS.find((x) => x.id === s.trail)?.name;
+    setUpsell(`That was ${skin} balls with a ${trail} trail.`, 'Skins & Trails', 'skins');
+  } else if (s?.kind === 'melodies' && !has('melodies')) {
+    setUpsell(`${MELODIES[item.spec.melody].name} is from the`, 'Melody Pack', 'melodies');
+  }
   el.result.hidden = false;
+}
+
+/** One quiet line on the result card about the extra this sim just showed, or null to hide it. */
+function setUpsell(text: string | null, name = '', focus: ProductId | null = null): void {
+  el.upsell.hidden = !text;
+  if (!text) return;
+  el.upsell.replaceChildren(`${text} `, Object.assign(document.createElement('b'), { textContent: `${name} ✨` }));
+  el.upsell.onclick = () => showShop(focus);
 }
 
 function resultLine(): string {
@@ -299,6 +342,7 @@ function stopRecording(keep: boolean): void {
     const res = await deliverFile(blob, `orbit-arena-${item.spec.kind}-${item.spec.seed}.${fileExtension(blob.type)}`);
     if (res === 'saved') toast('Video saved');
     else if (res === 'failed') toast('Could not save the video');
+    if (res !== 'failed' && !has('hd')) setUpsell('Saved in 720p with the watermark. 1080p, no watermark:', 'HD Export', 'hd');
   });
 }
 
@@ -325,8 +369,13 @@ function showBuilder(initial: Spec | null): void {
 // ---- Extras ----------------------------------------------------------------------------------------------------
 
 /** Skins and trails show only while Skins & Trails is owned. */
+function ownLook() {
+  return has('skins') ? cleanLook(store.settings.skin, store.settings.trail) : CLASSIC;
+}
+
 function applyLook(): void {
-  renderer.look = has('skins') ? cleanLook(store.settings.skin, store.settings.trail) : CLASSIC;
+  // A skin preview keeps its look until the next sim.
+  if (item?.sample?.kind !== 'skins' || has('skins')) renderer.look = ownLook();
   draw();
 }
 

@@ -30,6 +30,31 @@ export const PRODUCTS: Product[] = [
   { id: 'slots', name: 'Unlimited Slots', blurb: 'Save as many of your own sims as you like.', unlocks: ['slots'] },
 ];
 
+/** The number in a localized price ("$1.99", "1,99 €", "¥160", "1.234,50 kr"), or null if there isn't one. */
+export function priceValue(price: string): number | null {
+  const m = price.match(/\d[\d.,\s\u00a0]*/);
+  if (!m) return null;
+  let s = m[0].replace(/[\s\u00a0]/g, '').replace(/[.,]$/, '');
+  const dot = s.lastIndexOf('.'), comma = s.lastIndexOf(',');
+  const dec = Math.max(dot, comma);
+  // The last separator is the decimal one only if 1-2 digits follow it ("1.234" is a thousand, "1,99" is not).
+  if (dec >= 0 && s.length - dec - 1 <= 2) s = `${s.slice(0, dec).replace(/[.,]/g, '')}.${s.slice(dec + 1)}`;
+  else s = s.replace(/[.,]/g, '');
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Whole percent Everything saves over the four extras bought one by one, or null without all five prices. */
+export function bundleSaving(prices: Partial<Record<ProductId, string>>): number | null {
+  const ids: Unlock[] = ['hd', 'skins', 'melodies', 'slots'];
+  const all = prices.everything ? priceValue(prices.everything) : null;
+  const parts = ids.map((id) => (prices[id] ? priceValue(prices[id]!) : null));
+  if (all === null || parts.some((v) => v === null)) return null;
+  const sum = parts.reduce<number>((a, v) => a + v!, 0);
+  const pct = Math.floor((1 - all / sum) * 100);
+  return pct >= 5 ? pct : null;
+}
+
 const IDS = new Set<string>(PRODUCTS.map((p) => p.id));
 
 export type BuyStatus = 'bought' | 'restored' | 'cancelled' | 'pending' | 'failed' | 'unavailable';

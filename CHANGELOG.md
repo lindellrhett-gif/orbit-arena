@@ -10,6 +10,13 @@
 - The website shows Safari's "Get the app" banner on iPhones (index and support pages).
 - The apps ask for a rating through Apple's or Google's own prompt after three right picks in a row, at most every
   120 days (Apple and Google limit it further). Needs a new native build (`expo-store-review`).
+- Extras are easier to find: they're first in the menu with a bright See extras button.
+- Every fifth random sim (from the third) shows off an extra you don't own, tagged SKIN PREVIEW (a random skin and
+  trail) or MELODY PACK (a pack tune). Its result card names what you saw, with one tap to that extra. Looks and
+  tunes only: physics, picks and points are unchanged, and daily and shared sims never get one.
+- After saving a 720p video with the watermark, the result card mentions HD Export.
+- Everything shows what it saves over buying the four separately ("Save 33%"), worked out from the store's own
+  local prices, and only when all five have loaded.
 
 ## Unreleased: Android
 

@@ -15,6 +15,8 @@ export type FeedItem = {
   dailyKey?: string;
   /** The dry run, so the result is known before playback (and pick options can be built). */
   preview: Sim;
+  /** Now and then a random sim shows off an extra the player doesn't own: a skin and trail, or a Melody Pack tune. */
+  sample?: { kind: 'skins'; skin: string; trail: string } | { kind: 'melodies' };
 };
 
 const DAILY = dailySeeds as Record<string, number[]>;

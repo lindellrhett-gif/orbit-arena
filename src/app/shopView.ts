@@ -4,7 +4,7 @@
 import { SKINS, TRAILS, type Look, cleanLook } from '../render/looks';
 import { Renderer } from '../render/renderer';
 import { CX, CY, R0, type Sim, createSim } from '../sim/sim';
-import { ANDROID_APP_URL, IOS_APP_URL, PRODUCTS, STORE, type ProductId, buy, canBuy, has, onShopChange, owns, refreshShop, restore, shop } from './shop';
+import { ANDROID_APP_URL, IOS_APP_URL, PRODUCTS, STORE, type ProductId, buy, bundleSaving, canBuy, has, onShopChange, owns, refreshShop, restore, shop } from './shop';
 import { saveStore, store } from './store';
 
 export type ShopHooks = {
@@ -126,7 +126,10 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     for (const p of PRODUCTS) {
       const row = el('div', `product${p.id === focus ? ' focus' : ''}${p.id === 'everything' ? ' featured' : ''}`);
       const text = el('div', 'product-text');
-      text.append(el('b', '', p.name), el('span', '', p.blurb));
+      const name = el('b', '', p.name);
+      const saving = p.id === 'everything' && !owns('everything') && canBuy() ? bundleSaving(shop.prices) : null;
+      if (saving) name.append(' ', el('em', 'save', `Save ${saving}%`));
+      text.append(name, el('span', '', p.blurb));
       row.append(text, buyButton(p.id));
       list.append(row);
     }
