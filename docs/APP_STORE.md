@@ -3,7 +3,8 @@
 Everything Orbit Arena needs in App Store Connect, ready to paste. Lengths are within Apple's limits (checked when
 written). Screenshots: `npm run build`, then `node scripts/store-screens.mjs` (writes `screens/store/`, 1320x2868, the
 6.9-inch size; App Store Connect scales it down for smaller iPhones). Upload the captioned ones in `screens/store/`
-in order 1-6: the first three show in search results. The plain shots are in `screens/store/raw/` (use
+in order 1-6: the first three show in search results. Header asset (top of the product page): `node scripts/store-header.mjs` writes
+`screens/store/header.png`, 3840x1646; check it with the Preview button on the version page, since iPhone crops the sides. The plain shots are in `screens/store/raw/` (use
 `raw/6-extras.png` as the in-app purchase review screenshot).
 
 ## Before anything else (Rhett)

@@ -9,6 +9,7 @@
   the Play screenshots.
 - New App Store subtitle ("Satisfying ball & marble races") and keywords that don't repeat the name or subtitle;
   the Play short description matches.
+- App Store header image (`scripts/store-header.mjs`): the headline and three live sims, kept inside the iPhone crop.
 - The website shows Safari's "Get the app" banner on iPhones (index and support pages).
 - The apps ask for a rating through Apple's or Google's own prompt after three right picks in a row, at most every
   120 days (Apple and Google limit it further). Needs a new native build (`expo-store-review`).
