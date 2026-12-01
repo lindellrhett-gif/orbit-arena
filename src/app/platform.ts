@@ -17,7 +17,8 @@ type NativeMessage =
 /** Messages from the native side (in-app purchases). */
 export type FromNative =
   | { type: 'iap-state'; ready: boolean; owned: string[]; prices: Record<string, string> }
-  | { type: 'iap-result'; id: string; status: 'bought' | 'restored' | 'cancelled' | 'pending' | 'failed'; message?: string };
+  | { type: 'iap-result'; id: string; status: 'bought' | 'restored' | 'cancelled' | 'pending' | 'failed'; message?: string }
+  | { type: 'file-result'; id: string; ok: boolean };
 
 type NativeWindow = Window & {
   ReactNativeWebView?: { postMessage(data: string): void };
@@ -43,8 +44,12 @@ export function postNative(msg: Extract<NativeMessage, { type: `iap-${string}` }
   if (isNative) post(msg);
 }
 
+const handlers = new Set<(msg: FromNative) => void>();
+
+/** Listens for messages from the native app (purchases in shop.ts, file results here). */
 export function onNative(handler: (msg: FromNative) => void): void {
-  w.__orbitFromNative = handler;
+  handlers.add(handler);
+  w.__orbitFromNative = (msg) => handlers.forEach((h) => h(msg));
 }
 
 export function tapHaptic(): void {
@@ -116,13 +121,35 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-/** Sends a file (a recorded video or a picture) to the app, which saves it and opens the share sheet. */
-export async function sendFile(blob: Blob, name: string): Promise<void> {
+/** How long to wait for the app's answer; the share sheet can stay open a while. No answer counts as shared. */
+const FILE_TIMEOUT_MS = 5 * 60_000;
+const fileWaits = new Map<string, (ok: boolean) => void>();
+let listeningForFiles = false;
+
+/**
+ * Sends a file (a recorded video or a picture) to the app, which saves it and opens the share sheet. Resolves
+ * false when the app couldn't write or share it.
+ */
+export async function sendFile(blob: Blob, name: string): Promise<boolean> {
+  if (!listeningForFiles) {
+    listeningForFiles = true;
+    onNative((msg) => msg.type === 'file-result' && fileWaits.get(msg.id)?.(msg.ok));
+  }
   const id = `${Date.now()}`;
+  const answer = new Promise<boolean>((done) => {
+    const timer = setTimeout(() => finish(true), FILE_TIMEOUT_MS);
+    const finish = (ok: boolean) => {
+      clearTimeout(timer);
+      fileWaits.delete(id);
+      done(ok);
+    };
+    fileWaits.set(id, finish);
+  });
   post({ type: 'file-start', id, name, mime: blob.type });
   for (let off = 0; off < blob.size; off += FILE_CHUNK) {
     const buf = new Uint8Array(await blob.slice(off, off + FILE_CHUNK).arrayBuffer());
     post({ type: 'file-chunk', id, data: toBase64(buf) });
   }
   post({ type: 'file-end', id });
+  return answer;
 }

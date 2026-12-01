@@ -36,7 +36,8 @@ export function pickSeedWithin(spec: Spec, start: number, ms: number): { seed: n
     const sim = dryRun({ ...spec, seed });
     if (isGoodRun(sim)) return { seed, sim, fits: true };
     const s = sim.result!.seconds;
-    const miss = s < lo ? lo - s : s - hi;
+    // A run that times out (trapped, never filled) only wins over runs that finish when nothing else turned up.
+    const miss = (s < lo ? lo - s : s - hi) + (sim.result!.completed === false ? 1e6 : 0);
     if (!best || miss < best.miss) best = { seed, sim, miss };
     if (performance.now() - t0 > ms) break;
   }

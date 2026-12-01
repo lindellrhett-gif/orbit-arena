@@ -57,10 +57,7 @@ export class VideoRecorder {
 
 /** Hands a finished file to the user: the share sheet where it can take files, otherwise a download. */
 export async function deliverFile(blob: Blob, name: string): Promise<'shared' | 'saved' | 'failed'> {
-  if (isNative) {
-    await sendFile(blob, name);
-    return 'shared';
-  }
+  if (isNative) return (await sendFile(blob, name)) ? 'shared' : 'failed';
   const file = new File([blob], name, { type: blob.type });
   try {
     if (navigator.canShare?.({ files: [file] })) {

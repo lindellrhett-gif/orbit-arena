@@ -84,7 +84,7 @@ const shortId = (sku: string): string | null => {
 export default function App() {
   const [boot, setBoot] = useState<Boot | null>(null);
   // Exported videos arrive from the page in base64 chunks, are written to the cache, then shared.
-  const incoming = useRef<{ id: string; file: File; mime: string } | null>(null);
+  const incoming = useRef<{ id: string; file: File; mime: string; ok: boolean } | null>(null);
   const web = useRef<WebView>(null);
   const iap = useRef({ ready: false, owned: [] as string[], prices: {} as Record<string, string>, buying: null as string | null });
 
@@ -120,7 +120,15 @@ export default function App() {
         void finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
       }
     }
-    setOwned(owned.map((p) => shortId(p.productId)).filter((id): id is string => id !== null));
+    const ids = owned.map((p) => shortId(p.productId)).filter((id): id is string => id !== null);
+    // An empty answer while the cache says otherwise is more likely a store hiccup (account sync, Play services
+    // restarting) than every purchase being refunded at once: keep the cache rather than lock out a buyer.
+    // A refund still drops an item whenever the store lists anything else.
+    if (ids.length === 0 && iap.current.owned.length > 0) {
+      sendState();
+      return;
+    }
+    setOwned(ids);
   };
   const connectStore = async () => {
     if (!iap.current.ready) {
@@ -279,20 +287,39 @@ export default function App() {
       case 'file-start': {
         const safe = msg.name.replace(/[^A-Za-z0-9._-]/g, '_');
         const file = new File(Paths.cache, safe);
-        if (file.exists) file.delete();
-        file.create();
-        incoming.current = { id: msg.id, file, mime: msg.mime };
+        let ok = true;
+        try {
+          if (file.exists) file.delete();
+          file.create();
+        } catch {
+          ok = false;
+        }
+        incoming.current = { id: msg.id, file, mime: msg.mime, ok };
         break;
       }
-      case 'file-chunk':
-        if (incoming.current?.id === msg.id) incoming.current.file.write(msg.data, { encoding: 'base64', append: true });
+      case 'file-chunk': {
+        const cur = incoming.current;
+        if (cur?.id !== msg.id || !cur.ok) break;
+        try {
+          cur.file.write(msg.data, { encoding: 'base64', append: true });
+        } catch {
+          cur.ok = false; // Device full, say: the page hears about it at file-end.
+        }
         break;
+      }
       case 'file-end': {
         const done = incoming.current;
         incoming.current = null;
-        if (done?.id === msg.id) {
-          void Sharing.shareAsync(done.file.uri, { mimeType: done.mime, UTI: UTI[done.mime] }).catch(() => {});
+        // Tells the page whether the file was saved and shared (sendFile in src/app/platform.ts waits for this).
+        const answer = (ok: boolean) => toPage({ type: 'file-result', id: msg.id, ok });
+        if (done?.id !== msg.id || !done.ok) {
+          answer(false);
+          break;
         }
+        Sharing.shareAsync(done.file.uri, { mimeType: done.mime, UTI: UTI[done.mime] }).then(
+          () => answer(true),
+          () => answer(false),
+        );
         break;
       }
       case 'iap-init':

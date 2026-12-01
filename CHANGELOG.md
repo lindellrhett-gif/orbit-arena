@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: code review fixes
+
+From a review of all the code (2026-12-01):
+
+- A share link listing names like `constructor` as countries or colors no longer crashes the web game at startup;
+  links also drop repeated countries and colors (which gave two identical pick buttons that both won).
+- Remixing a sim with a Melody Pack tune (a shared sim or a MELODY PACK preview) switches it to a free tune unless
+  you own the pack, so the pack can't be kept for free through Remix. Saved videos of a SKIN PREVIEW sim use your
+  own look.
+- In the apps, Save video says when the file couldn't be saved or shared (the app now reports back), and a video
+  finished after you've moved on keeps its own name and doesn't put the HD Export line on the next sim.
+- The endless feed prefers runs that finish over ones that time out, and a run that does time out asks "Ends in over
+  or under…" instead of "Escapes in…".
+- The installed web app keeps the flag sheet for offline play.
+- The apps keep cached purchases if the store briefly answers with an empty list.
+
 ## 0.3.2 (iOS build; Android gets it in its next update)
 
 - Also in this build: the startup fix from the Android work below (the game gets its saved progress and purchases

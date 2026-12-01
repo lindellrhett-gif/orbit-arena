@@ -300,7 +300,8 @@ async function saveVideo(): Promise<void> {
   document.body.append(canvas);
   const r = new Renderer(canvas);
   r.resize(has('hd') ? HD_EXPORT_WIDTH : EXPORT_WIDTH, 1);
-  r.look = renderer.look;
+  // Your own look: a SKIN PREVIEW sim shows the skin on screen, but saved videos only use skins you own.
+  r.look = ownLook();
   if (!mime) {
     // No video recording here: save a picture of the result and share the link instead.
     r.draw(sim, exportView(performance.now() / 1000));
@@ -337,12 +338,16 @@ function stopRecording(keep: boolean): void {
     r.canvas.remove();
     return;
   }
+  // The sim this video is of: the player may move on to another one before the file is delivered.
+  const of = item;
   void r.rec.stop().then(async (blob) => {
     r.canvas.remove();
-    const res = await deliverFile(blob, `orbit-arena-${item.spec.kind}-${item.spec.seed}.${fileExtension(blob.type)}`);
+    const res = await deliverFile(blob, `orbit-arena-${of.spec.kind}-${of.spec.seed}.${fileExtension(blob.type)}`);
     if (res === 'saved') toast('Video saved');
     else if (res === 'failed') toast('Could not save the video');
-    if (res !== 'failed' && !has('hd')) setUpsell('Saved in 720p with the watermark. 1080p, no watermark:', 'HD Export', 'hd');
+    if (res !== 'failed' && !has('hd') && item === of) {
+      setUpsell('Saved in 720p with the watermark. 1080p, no watermark:', 'HD Export', 'hd');
+    }
   });
 }
 

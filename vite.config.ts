@@ -38,7 +38,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png,json}'],
+        // webp: the flag sheet, so flags show in the installed app offline.
+        globPatterns: ['**/*.{js,css,html,woff2,png,webp,json}'],
         globIgnores: ['**/determinism*'],
         maximumFileSizeToCacheInBytes: 3_000_000,
       },

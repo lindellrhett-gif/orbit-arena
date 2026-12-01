@@ -143,6 +143,8 @@ export function guessLine(sim: Sim): GuessLine | null {
 
 export function pickPrompt(sim: Sim): string {
   const g = guessLine(sim);
+  // A run that times out never escapes, fills or clears, so the question is only about when it ends.
+  if (g && sim.result?.completed === false) return `Ends in over or under ${g.text}?`;
   if (g) {
     switch (sim.spec.kind) {
       case 'escape': return `Escapes in over or under ${g.text}?`;

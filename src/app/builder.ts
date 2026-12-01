@@ -64,9 +64,15 @@ function fmt(v: number, step: number): string {
   return step < 1 ? v.toFixed(1) : String(Math.round(v));
 }
 
+/** A Melody Pack tune only stays in your own sims if you own the pack. A remixed sim (a shared one, or a MELODY
+ * PACK preview) can arrive with one; without the pack it switches to a free tune. */
+export function ownMelody(melody: MelodyId): MelodyId {
+  return MELODIES[melody]?.pack && !has('melodies') ? 'canon' : melody;
+}
+
 /** Keeps only the fields the kind uses, so share links and saved sims stay small. */
 export function tidySpec(spec: Spec): Spec {
-  const out: Spec = { kind: spec.kind, seed: spec.seed, melody: spec.melody };
+  const out: Spec = { kind: spec.kind, seed: spec.seed, melody: ownMelody(spec.melody) };
   for (const knob of KNOBS) {
     const v = spec[knob.key];
     if (knob.kinds.includes(spec.kind) && v !== undefined) out[knob.key] = v;
@@ -86,7 +92,7 @@ export function openBuilder(
   onShop: (product: ProductId) => void,
 ): void {
   if (initial) {
-    draft = { ...initial };
+    draft = { ...initial, melody: ownMelody(initial.melody) };
     useCountries = Boolean(initial.countries?.length);
   }
   const render = (): void => {
@@ -302,7 +308,7 @@ export function openBuilder(
       const row = el('div', 'saved');
       const name = el('button', 'saved-name', `${saved.spec.kind.toUpperCase()} · ${defaultTitle(saved.spec).replace('\n', ' ')}`);
       name.onclick = () => {
-        draft = { ...saved.spec };
+        draft = { ...saved.spec, melody: ownMelody(saved.spec.melody) };
         useCountries = Boolean(saved.spec.countries?.length);
         render();
       };

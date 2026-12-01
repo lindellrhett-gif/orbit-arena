@@ -82,7 +82,7 @@ export function contestants(spec: Spec): Contestant[] {
     }));
   }
   const colors = spec.colors?.length ? spec.colors : ['red', 'blue', 'green', 'yellow'];
-  return colors.map((c) => ({ key: c, name: c.toUpperCase(), color: COLORS[c] ?? '#ffffff' }));
+  return colors.map((c) => ({ key: c, name: c.toUpperCase(), color: own(COLORS, c) ? COLORS[c] : '#ffffff' }));
 }
 
 const SHORT_NAMES: Record<string, string> = {
@@ -91,8 +91,11 @@ const SHORT_NAMES: Record<string, string> = {
   vc: 'St Vincent', kn: 'St Kitts', ag: 'Antigua', st: 'São Tomé',
 };
 
+/** Own keys only: a plain `in` or `obj[key]` also finds Object.prototype names like "constructor". */
+const own = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key);
+
 export function shortCountryName(code: string): string {
-  return SHORT_NAMES[code] ?? COUNTRIES[code] ?? code.toUpperCase();
+  return (own(SHORT_NAMES, code) && SHORT_NAMES[code]) || (own(COUNTRIES, code) && COUNTRIES[code]) || code.toUpperCase();
 }
 
 /** Run-length windows for the seed search (the channel playbook's target lengths). */
@@ -204,8 +207,11 @@ export function paramsToSpec(p: URLSearchParams): Spec | null {
   const size = num(p.get('size'), 0.5, 1.8);
   if (size !== undefined) spec.size = size;
   if (isContest(kind)) {
-    const countries = (p.get('countries') ?? '').split(',').filter((c) => c in COUNTRIES).slice(0, 12);
-    const colors = (p.get('colors') ?? '').split(',').filter((c) => c in COLORS).slice(0, 10);
+    // Each contestant once: a repeat would give two identical pick buttons that both win.
+    const list = (v: string | null, table: object, max: number) =>
+      [...new Set((v ?? '').split(','))].filter((c) => own(table, c)).slice(0, max);
+    const countries = list(p.get('countries'), COUNTRIES, 12);
+    const colors = list(p.get('colors'), COLORS, 10);
     if (countries.length >= 2) spec.countries = countries;
     else if (colors.length >= 2) spec.colors = colors;
     else spec.colors = ['red', 'blue', 'green', 'yellow'];
