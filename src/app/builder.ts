@@ -210,6 +210,8 @@ export function openBuilder(
         query = search.value;
         fill();
       };
+      // On a phone the keyboard covers the lower half: bring the box (and its results under it) up to the top.
+      search.onfocus = () => setTimeout(() => search.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
       fill();
       sec.append(picked, el('p', 'hint', `${chosen.length} countries · 2 to 12`), search, results);
     }

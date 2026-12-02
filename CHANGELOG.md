@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased: code review fixes
+## 0.3.3 (iOS build; code review fixes)
 
 From a review of all the code (2026-12-01):
 
+- iOS: text fields work again. Country search in Build your own (and the Submit nickname) couldn't be typed in
+  since the app turned off WebView text interaction; a player reported it in a review of 0.3.2. The search box also
+  scrolls up above the keyboard when tapped.
 - A share link listing names like `constructor` as countries or colors no longer crashes the web game at startup;
   links also drop repeated countries and colors (which gave two identical pick buttons that both won).
 - Remixing a sim with a Melody Pack tune (a shared sim or a MELODY PACK preview) switches it to a free tune unless

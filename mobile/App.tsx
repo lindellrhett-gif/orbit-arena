@@ -390,7 +390,8 @@ export default function App() {
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
         allowsBackForwardNavigationGestures={false}
-        textInteractionEnabled={false}
+        // Not textInteractionEnabled={false}: on iOS that also stops text fields (country search, the Submit
+        // nickname) from taking focus, so nothing could be typed. The page's CSS already turns off text selection.
         webviewDebuggingEnabled={__DEV__}
       />
     </View>
