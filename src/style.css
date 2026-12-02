@@ -24,6 +24,8 @@ html, body {
   overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
+  /* No iOS long-press menu (copy, look up, link preview) over the game now that the app allows text input. */
+  -webkit-touch-callout: none;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -109,6 +111,7 @@ a { color: var(--blue); }
 }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet h2 { margin: 0 0 10px; font-size: 22px; text-align: center; }
+.sheet.typing { top: 8px; bottom: auto; }
 
 .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .opt {

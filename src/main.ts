@@ -358,6 +358,7 @@ function updateYaml(): void {
 }
 
 function openSubmit(): void {
+  el.submitSheet.classList.remove('typing');
   el.result.hidden = true;
   el.submitSheet.hidden = false;
   updateYaml();
@@ -567,6 +568,9 @@ function wire(): void {
   el.buildBtn.addEventListener('click', () => showBuilder(null));
   el.submit.addEventListener('click', openSubmit);
   el.credit.addEventListener('input', updateYaml);
+  // The keyboard covers the bottom of the screen on phones: once you start on the nickname, the sheet sits at the
+  // top until it closes. (Moving it back on blur would shift Done or Copy spec away from the finger mid-tap.)
+  el.credit.addEventListener('focus', () => el.submitSheet.classList.add('typing'));
   el.copyYaml.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(el.yaml.textContent ?? '');

@@ -105,8 +105,15 @@ export function randomItem(previousKind?: Spec['kind'], withPack = false): FeedI
   const kinds: Spec['kind'][] = ['escape', 'escape', 'battle', 'battle', 'race', 'orbit', 'grow', 'multiply', 'blocks'];
   let kind = rng.pick(kinds);
   if (kind === previousKind) kind = rng.pick(kinds);
-  const base = randomSpec(rng, kind, new Date().getMonth(), withPack);
-  const found = pickSeedWithin({ ...base, seed: 0 }, rng.int(1_000_000), 600);
+  let base = randomSpec(rng, kind, new Date().getMonth(), withPack);
+  let found = pickSeedWithin({ ...base, seed: 0 }, rng.int(1_000_000), 600);
+  // A run that only times out ends at the time limit, which makes its over/under easy to call: try other kinds
+  // (battle, race and orbit always end with a winner) before settling for it.
+  for (let i = 0; i < 2 && found.sim.result?.completed === false; i++) {
+    kind = rng.pick(['battle', 'race', 'orbit'] as const);
+    base = randomSpec(rng, kind, new Date().getMonth(), withPack);
+    found = pickSeedWithin({ ...base, seed: 0 }, rng.int(1_000_000), 600);
+  }
   const spec: Spec = { ...base, seed: found.seed };
   return { spec, title: defaultTitle(spec), tag: '', preview: found.sim };
 }
@@ -144,7 +151,9 @@ export function guessLine(sim: Sim): GuessLine | null {
 export function pickPrompt(sim: Sim): string {
   const g = guessLine(sim);
   // A run that times out never escapes, fills or clears, so the question is only about when it ends.
-  if (g && sim.result?.completed === false) return `Ends in over or under ${g.text}?`;
+  if (g && sim.result?.completed === false) {
+    return sim.spec.kind === 'grow' ? `Over or under ${g.text.toLowerCase()}?` : `Ends in over or under ${g.text}?`;
+  }
   if (g) {
     switch (sim.spec.kind) {
       case 'escape': return `Escapes in over or under ${g.text}?`;

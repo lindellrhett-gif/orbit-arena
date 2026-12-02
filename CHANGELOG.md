@@ -7,6 +7,10 @@ From a review of all the code (2026-12-01):
 - iOS: text fields work again. Country search in Build your own (and the Submit nickname) couldn't be typed in
   since the app turned off WebView text interaction; a player reported it in a review of 0.3.2. The search box also
   scrolls up above the keyboard when tapped.
+- iOS: the Submit sheet moves to the top while you type a nickname, so the keyboard doesn't hide the field; no
+  long-press callout menu over the game.
+- A timed-out grow run asks "Over or under N bounces?", and the endless feed tries another kind rather than show
+  a run that only times out (its over/under would be easy to call).
 - A share link listing names like `constructor` as countries or colors no longer crashes the web game at startup;
   links also drop repeated countries and colors (which gave two identical pick buttons that both won).
 - Remixing a sim with a Melody Pack tune (a shared sim or a MELODY PACK preview) switches it to a free tune unless
