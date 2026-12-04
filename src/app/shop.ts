@@ -13,7 +13,7 @@ export const STORE_ID_PREFIX = 'com.rhettlindell.orbitarena.';
 
 /** The store pages the web version's Extras screen links to; null until that app is live. */
 export const IOS_APP_URL: string | null = 'https://apps.apple.com/app/id6828600863';
-export const ANDROID_APP_URL: string | null = null; // 'https://play.google.com/store/apps/details?id=com.rhettlindell.orbitarena'
+export const ANDROID_APP_URL: string | null = 'https://play.google.com/store/apps/details?id=com.rhettlindell.orbitarena';
 
 /** The store the app buys through, for the Extras screen's wording. */
 export const STORE = nativePlatform === 'android'

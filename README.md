@@ -7,6 +7,7 @@ build your own, save it as a video and share it. Every bounce plays the next not
 
 - **Web:** https://lindellrhett-gif.github.io/orbit-arena/ (installable PWA, works offline)
 - **iOS:** [App Store](https://apps.apple.com/app/id6828600863) (Expo app in `mobile/`, built with EAS, see below)
+- **Android:** [Google Play](https://play.google.com/store/apps/details?id=com.rhettlindell.orbitarena) (same Expo app)
 
 ## Develop
 
