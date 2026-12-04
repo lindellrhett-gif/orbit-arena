@@ -4,11 +4,13 @@
 //   node scripts/codex-review.mjs              review code changed since the last clean review
 //   node scripts/codex-review.mjs --dismiss "title: why it is wrong"   record a rejected finding, then review
 //   node scripts/codex-review.mjs --base origin/main                   one-off review against a ref (leaves the loop state alone)
+//   node scripts/codex-review.mjs accept       close the loop after fixing a P2-only round (no Codex call)
 //   node scripts/codex-review.mjs status       show what would be reviewed
 //   node scripts/codex-review.mjs baseline     SessionStart hook: remember where this session started
 //   node scripts/codex-review.mjs gate         Stop hook: block finishing until Codex has reviewed the changes
 //
-// Exit codes for review: 0 clean, 1 findings to fix, 2 Codex or git unavailable, 3 round cap reached.
+// Exit codes for review: 0 clean, 1 findings to fix, 2 Codex or git unavailable, 3 round cap reached,
+// 4 typecheck/tests failed (Codex not called), 5 Claude's own review not done yet (pass --self-reviewed).
 // State lives in .git/codex-review/ (and the ref refs/codex-review/baseline), so nothing is committed.
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -16,7 +18,11 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFil
 import { delimiter, join, resolve } from 'node:path';
 
 const envRounds = Number(process.env.CODEX_REVIEW_MAX_ROUNDS);
-const MAX_ROUNDS = Number.isInteger(envRounds) && envRounds > 0 ? envRounds : 5;
+// Codex usage is the scarce resource (ChatGPT plan), so the defaults keep it low:
+// free checks and Claude's own review first, then at most 2 Codex rounds at medium effort.
+const MAX_ROUNDS = Number.isInteger(envRounds) && envRounds > 0 ? envRounds : 2;
+const envMin = Number(process.env.CODEX_REVIEW_MIN_LINES);
+const MIN_LINES = Number.isInteger(envMin) && envMin >= 0 ? envMin : 15; // smaller diffs: Claude review only
 const MAX_GATE_BLOCKS = MAX_ROUNDS + 3; // safety valve so a broken loop can never trap a session
 // Below the 20-minute Bash timeout CLAUDE.md prescribes, so a timeout is still recorded.
 const TIMEOUT_MS = Number(process.env.CODEX_REVIEW_TIMEOUT_MS || 17 * 60 * 1000);
@@ -197,7 +203,7 @@ if (mode === 'gate') {
       decision: 'block',
       reason:
         `Code changed since the last Codex review (${files.length} file(s): ${files.slice(0, 8).join(', ')}${files.length > 8 ? ', ...' : ''}). ` +
-        `Run \`cd '${root.replace(/'/g, `'\\''`)}' && node scripts/codex-review.mjs\` (Bash timeout 1200000), fix the findings that are real, and re-run until it exits 0. ` +
+        `Run \`cd '${root.replace(/'/g, `'\\''`)}' && node scripts/codex-review.mjs\` (Bash timeout 1200000) and follow what it prints: checks first, then your own review, then Codex. ` +
         'For a finding you are sure is wrong, re-run with --dismiss "<title>: <why>". See "Codex review loop" in CLAUDE.md.',
     }));
   } catch (e) {
@@ -269,6 +275,46 @@ if (!explicit && exists(s.capped) && !codeChanged(s.capped, snap.commit)) {
   process.exit(3);
 }
 
+// ---------- free gates before any Codex usage ----------
+if (!args.includes('--skip-checks') && existsSync('package.json') && existsSync('node_modules')) {
+  const checks = [['typecheck', ['tsc', '--noEmit']], ['tests', ['vitest', 'run']]];
+  for (const [label, cmd] of checks) {
+    const c = spawnSync('npx', ['--no-install', ...cmd], { encoding: 'utf8', maxBuffer: BUF, timeout: 10 * 60 * 1000 });
+    if (c.status !== 0) {
+      console.log(`Pre-check failed: ${label} (npx ${cmd.join(' ')}). Fix it before Codex is asked; no Codex usage spent.\n`);
+      console.log(((c.stdout || '') + (c.stderr || '')).split('\n').slice(-40).join('\n'));
+      console.log('\nIf this failure is pre-existing and not from your change, re-run with --skip-checks and say so in your reply.');
+      process.exit(4);
+    }
+  }
+}
+
+if (mode === 'accept') {
+  // After fixing a round whose findings were all minor (P2), Claude may close the loop
+  // itself instead of spending another Codex round.
+  if (explicit || !s.rounds || s.major !== false) {
+    console.log('accept is only allowed right after a Codex round whose findings were all P2. Run a normal review instead.');
+    process.exit(1);
+  }
+  console.log('Accepted: P2-only findings fixed and checks pass. Loop closed without another Codex round.');
+  save(fresh(snap, { lastClean: new Date().toISOString(), acceptedBy: 'claude' }));
+  process.exit(0);
+}
+
+if (!explicit && !args.includes('--self-reviewed')) {
+  console.log('Before spending Codex usage, review the change yourself: run the code-review skill on the');
+  console.log('current diff (or read the whole diff critically), fix what it finds, then re-run with --self-reviewed.');
+  process.exit(5);
+}
+
+const added = git(['diff', '--numstat', base, snap.commit, '--', ...PATHSPEC]).split('\n').filter(Boolean)
+  .reduce((n, l) => { const [a, d] = l.split('\t'); return n + (Number(a) || 0) + (Number(d) || 0); }, 0);
+if (!explicit && added < MIN_LINES && !args.includes('--force')) {
+  console.log(`Small change (${added} lines < ${MIN_LINES}): checks pass and Claude reviewed it, so Codex is skipped.`);
+  save(fresh(snap, { lastClean: new Date().toISOString(), acceptedBy: 'small-diff' }));
+  process.exit(0);
+}
+
 const codex = findCodex();
 if (!codex) {
   save({ ...s, dismissed });
@@ -319,9 +365,9 @@ const outPath = join(stateDir, `${tag}.json`);
 const logPath = join(stateDir, `${tag}.log`);
 const cliArgs = ['exec', '--ephemeral', '-s', 'read-only', '--output-schema', schemaPath, '-o', outPath];
 if (process.env.CODEX_REVIEW_MODEL) cliArgs.push('-m', process.env.CODEX_REVIEW_MODEL);
-// Reviews default to "high" effort: Rhett's Codex config uses xhigh, which burns ChatGPT usage
-// fast when the loop runs several rounds. Set CODEX_REVIEW_EFFORT=xhigh for a deeper pass.
-cliArgs.push('-c', `model_reasoning_effort="${process.env.CODEX_REVIEW_EFFORT || 'high'}"`);
+// Reviews default to "medium" effort: Rhett's Codex config uses xhigh, which burns ChatGPT usage
+// fast. Set CODEX_REVIEW_EFFORT=high or xhigh for a deeper one-off pass.
+cliArgs.push('-c', `model_reasoning_effort="${process.env.CODEX_REVIEW_EFFORT || 'medium'}"`);
 cliArgs.push('-');
 
 console.log(`Codex review round ${round}/${MAX_ROUNDS}: ${files.length} file(s) changed since ${base.slice(0, 10)}. This can take several minutes...`);
@@ -355,8 +401,11 @@ if (round >= MAX_ROUNDS) {
   console.log(`Round cap (${MAX_ROUNDS}) reached. Stop looping: tell the user which findings are still open and why.`);
   process.exit(3);
 }
-save({ ...s, baseline: base, rounds: round, dismissed, failed: undefined, pending: true, gateBlocks: 0 });
+const major = findings.some((f) => f.severity === 'P0' || f.severity === 'P1');
+save({ ...s, baseline: base, rounds: round, dismissed, major, failed: undefined, pending: true, gateBlocks: 0 });
 console.log(explicit
   ? 'One-off review against an explicit base; the loop state was not changed.'
-  : 'Fix the real ones, then run this script again. Use --dismiss "<title>: <why>" for any you are sure are wrong.');
+  : major
+    ? 'Fix the real ones, then run this script again with --self-reviewed. Use --dismiss "<title>: <why>" for any you are sure are wrong.'
+    : 'All findings are P2. Fix the real ones, then run `node scripts/codex-review.mjs accept` (no Codex round) instead of re-reviewing.');
 process.exit(1);
