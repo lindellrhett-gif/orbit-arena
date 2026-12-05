@@ -79,6 +79,7 @@ function layout(): void {
   el.frame.style.height = `${(w * H) / W}px`;
   renderer.resize(w, window.devicePixelRatio || 1);
   draw();
+  fitOptionLabels();
 }
 
 // ---- Feed --------------------------------------------------------------------------------------------------
@@ -172,7 +173,10 @@ function showPick(): void {
         dot.className = 'dot';
         b.append(dot);
       }
-      b.append(o.label);
+      const label = document.createElement('span');
+      label.className = 'opt-label';
+      label.textContent = o.label;
+      b.append(label);
       b.addEventListener('click', () => {
         picked = o.key;
         tapHaptic();
@@ -182,6 +186,38 @@ function showPick(): void {
     }),
   );
   el.pick.hidden = false;
+  fitOptionLabels();
+}
+
+/**
+ * Fits each pick button's label inside its button. Names wrap at spaces onto two lines at most and shrink a little if
+ * needed. If any name would get too small beside its flag (AUSTRALIA on a 3-across iPhone row, LIECHTENSTEIN), every
+ * button stacks its flag above the name to give the text the full width, then shrinks further if it must. A name still
+ * too big at the smallest size breaks mid-word rather than run past the border.
+ */
+function fitOptionLabels(): void {
+  if (el.pick.hidden) return;
+  const labels = [...el.options.querySelectorAll<HTMLElement>('.opt-label')];
+  const fit = (label: HTMLElement, minSize: number, lastResort: boolean): boolean => {
+    label.style.fontSize = '';
+    label.style.overflowWrap = '';
+    const style = getComputedStyle(label);
+    let size = parseFloat(style.fontSize);
+    const lineHeight = parseFloat(style.lineHeight) / size;
+    // The font's glyphs reach a little past one line-height, so two lines measure ~2.2 line-heights and three ~3.2.
+    const tooBig = () => label.scrollWidth > label.clientWidth + 0.5 || label.scrollHeight > size * lineHeight * 2.5;
+    while (size > minSize && tooBig()) {
+      size -= 0.5;
+      label.style.fontSize = `${size}px`;
+    }
+    if (!tooBig()) return true;
+    if (lastResort) label.style.overflowWrap = 'anywhere';
+    return false;
+  };
+  el.options.classList.remove('stacked');
+  if (labels.map((l) => fit(l, 13, false)).every(Boolean)) return;
+  el.options.classList.add('stacked');
+  for (const l of labels) fit(l, 10.5, true);
 }
 
 function start(): void {
@@ -637,6 +673,7 @@ async function boot(): Promise<void> {
   buildQueue();
   load(nextItem());
   layout();
+  void document.fonts.ready.then(fitOptionLabels);
   requestAnimationFrame(tick);
   if (!isNative && 'serviceWorker' in navigator && import.meta.env.PROD) {
     void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});

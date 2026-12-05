@@ -26,6 +26,16 @@ export type View = {
   watermark?: string;
 };
 
+type LabelTag = { id: number; text: string; x: number; y: number; r: number; color: string };
+/** x, y, width, height. */
+type Rect = [number, number, number, number];
+/** Widest a name label may be before its font shrinks (canvas is 1080 wide). */
+const LABEL_MAX_W = 300;
+
+function overlaps(a: Rect, b: Rect): boolean {
+  return a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+}
+
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -36,6 +46,8 @@ export class Renderer {
   private band: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
   private trails = new Map<number, number[]>();
   private particles: Particle[] = [];
+  /** Which side of its ball each name label last sat on, so labels don't flip back and forth. */
+  private labelSides = new Map<number, 'below' | 'above'>();
   reducedMotion = false;
   /** Ball skin and trail effect (classic unless Skins & Trails is owned). */
   look: Look = CLASSIC;
@@ -59,6 +71,7 @@ export class Renderer {
 
   reset(): void {
     this.trails.clear();
+    this.labelSides.clear();
     this.particles = [];
   }
 
@@ -356,6 +369,7 @@ export class Renderer {
       ctx.drawImage(this.glowSprite(), b.x - b.r * k, b.y - b.r * k, b.r * 2 * k, b.r * 2 * k);
     }
     const skin = this.look.skin;
+    const tags: LabelTag[] = [];
     for (const b of sim.balls) {
       if (b.gone) continue;
       const team = sim.teams[b.team];
@@ -403,11 +417,50 @@ export class Renderer {
       }
       if (skin === 'planet') this.planetBand(b.x, b.y, b.r, true);
       if (sim.labels && b.live) {
-        const size = sim.spec.kind === 'race' ? 22 : 26;
-        this.label(team.name, b.x, b.y + b.r + size + 2, size, team.flag ? '#ffffff' : team.color);
+        tags.push({ id: b.id, text: team.name, x: b.x, y: b.y, r: b.r, color: team.flag ? '#ffffff' : team.color });
       }
     }
     ctx.globalAlpha = 1;
+    if (tags.length) this.drawLabels(tags, sim.spec.kind === 'race' ? 22 : 26);
+  }
+
+  /**
+   * Name labels, drawn after every ball so no ball covers one. A label sits under its ball unless that spot overlaps a
+   * label already placed, then it moves above the ball. It keeps its side until that side is blocked, and only comes
+   * back under once there is a margin of room, so two balls hovering at the edge don't make labels flicker. Long names
+   * get a smaller font, and labels stay inside the frame.
+   */
+  private drawLabels(tags: LabelTag[], baseSize: number): void {
+    const ctx = this.ctx;
+    const placed: Rect[] = [];
+    // Labels already under their balls go first, so a newcomer moves rather than bumping a label that was there.
+    const rank = (t: LabelTag) => (this.labelSides.get(t.id) === 'above' ? 1 : 0);
+    for (const t of tags.sort((a, b) => rank(a) - rank(b) || a.id - b.id)) {
+      let size = baseSize;
+      ctx.font = `700 ${size}px ${FONT}`;
+      let w = ctx.measureText(t.text).width;
+      if (w > LABEL_MAX_W) {
+        size = Math.max(14, Math.floor((size * LABEL_MAX_W) / w));
+        ctx.font = `700 ${size}px ${FONT}`;
+        w = ctx.measureText(t.text).width;
+      }
+      const x = Math.min(W - w / 2 - 8, Math.max(w / 2 + 8, t.x));
+      const below = t.y + t.r + size + 2;
+      const above = t.y - t.r - 10;
+      const rectAt = (y: number, pad: number): Rect => [x - w / 2 - pad, y - size * 0.82 - pad, w + pad * 2, size * 1.02 + pad * 2];
+      const inFrame = (y: number) => y - size >= 4 && y <= H - 8;
+      const free = (y: number, pad: number) => inFrame(y) && !placed.some((p) => overlaps(p, rectAt(y, pad)));
+      let side = this.labelSides.get(t.id) ?? 'below';
+      if (side === 'below') {
+        if (!free(below, 0) && free(above, 0)) side = 'above';
+      } else if (free(below, 12) || (!free(above, 0) && free(below, 0))) {
+        side = 'below';
+      }
+      this.labelSides.set(t.id, side);
+      const y = Math.min(H - 8, Math.max(size + 4, side === 'below' ? below : above));
+      placed.push(rectAt(y, 3));
+      this.label(t.text, x, y, size, t.color);
+    }
   }
 
   /** One ball's trail: points oldest first as x, y pairs. `fade` dims trails of balls that are out. */

@@ -117,9 +117,10 @@ a { color: var(--blue); }
 .opt {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  min-width: 0;
   min-height: 44px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 12px;
   border: 2px solid var(--c, #fff);
   background: color-mix(in srgb, var(--c, #fff) 14%, transparent);
@@ -128,6 +129,10 @@ a { color: var(--blue); }
   text-align: left;
   line-height: 1.05;
 }
+.opt-label { flex: 1 1 auto; min-width: 0; overflow-wrap: normal; }
+.options.two .opt-label { flex: 0 1 auto; text-align: center; }
+.options.stacked .opt { flex-direction: column; justify-content: center; gap: 5px; padding: 7px 6px 6px; }
+.options.stacked .opt-label { flex: none; width: 100%; text-align: center; }
 .opt:active { transform: scale(0.97); }
 .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff; flex: none; }
 .opt .flag { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; flex: none; }
