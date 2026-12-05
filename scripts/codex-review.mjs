@@ -276,12 +276,27 @@ if (!explicit && exists(s.capped) && !codeChanged(s.capped, snap.commit)) {
 }
 
 // ---------- free gates before any Codex usage ----------
-if (!args.includes('--skip-checks') && existsSync('package.json') && existsSync('node_modules')) {
-  const checks = [['typecheck', ['tsc', '--noEmit']], ['tests', ['vitest', 'run']]];
-  for (const [label, cmd] of checks) {
-    const c = spawnSync('npx', ['--no-install', ...cmd], { encoding: 'utf8', maxBuffer: BUF, timeout: 10 * 60 * 1000 });
+// Checks come from .codex-review.json {"checks": ["npm run -s typecheck", ...]} when present;
+// otherwise the repo's `typecheck` script (or tsc when there is a tsconfig) and its `test` script.
+function defaultChecks() {
+  if (!existsSync('package.json') || !existsSync('node_modules')) return [];
+  let scripts = {};
+  try { scripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts || {}; } catch {}
+  const out = [];
+  if (scripts.typecheck) out.push('npm run -s typecheck');
+  else if (existsSync('tsconfig.json')) out.push('npx --no-install tsc --noEmit');
+  if (scripts.test) out.push('npm test --silent'); // CI=1 below keeps vitest/jest out of watch mode
+  return out;
+}
+function configuredChecks() {
+  try { return JSON.parse(readFileSync('.codex-review.json', 'utf8')).checks; } catch { return null; }
+}
+if (!args.includes('--skip-checks')) {
+  const checks = configuredChecks() ?? defaultChecks();
+  for (const cmd of checks) {
+    const c = spawnSync(cmd, { shell: true, encoding: 'utf8', maxBuffer: BUF, timeout: 10 * 60 * 1000, env: { ...process.env, CI: '1' } });
     if (c.status !== 0) {
-      console.log(`Pre-check failed: ${label} (npx ${cmd.join(' ')}). Fix it before Codex is asked; no Codex usage spent.\n`);
+      console.log(`Pre-check failed: ${cmd}. Fix it before Codex is asked; no Codex usage spent.\n`);
       console.log(((c.stdout || '') + (c.stderr || '')).split('\n').slice(-40).join('\n'));
       console.log('\nIf this failure is pre-existing and not from your change, re-run with --skip-checks and say so in your reply.');
       process.exit(4);
@@ -350,7 +365,7 @@ const prompt = [
   'You are reviewing a code change made by another AI agent (Claude) in this repository. Do not edit any files.',
   `The change is exactly: \`git diff ${base} ${snap.commit} -- ${quoted}\` (start with \`git diff --stat ${base} ${snap.commit} -- ${quoted}\`).`,
   'The working tree on disk matches the new side of that diff. Read surrounding code, callers and tests as needed, and run read-only commands if they help confirm a bug.',
-  'Report only real defects introduced or exposed by this change: wrong behaviour, crashes, regressions, broken tests or builds, security or data-loss problems, and platform bugs (iOS/Android WebView, offline/PWA).',
+  'Report only real defects introduced or exposed by this change: wrong behaviour, crashes, regressions, broken tests or builds, security or data-loss problems, and platform bugs (iOS, Android, web).',
   'Do not report style, naming, formatting, missing comments, or speculative refactors. Each finding must name the file and line and say concretely what goes wrong and how to fix it.',
   'P0 = breaks the app or loses data, P1 = clear bug users will hit, P2 = real bug in an edge case.',
   'Use verdict "clean" with an empty findings list when there is nothing real to fix.',
