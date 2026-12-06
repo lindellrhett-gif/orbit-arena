@@ -27,37 +27,84 @@ export function recordingMime(): string | null {
 export class VideoRecorder {
   private recorder: MediaRecorder;
   private chunks: Blob[] = [];
+  /** The canvas's own capture track; the audio track belongs to the synth and is reused by the next export. */
+  private video: MediaStreamTrack[];
+  /** Called once if the recorder fails while recording (encoder lost, capture ended). */
+  onError: (() => void) | null = null;
   readonly mime: string;
 
+  /** Throws if recording can't start (no encoder, say); nothing is left running then. */
   constructor(canvas: HTMLCanvasElement, audio: MediaStream | null, mime: string) {
     this.mime = mime;
     const stream = canvas.captureStream(60);
-    for (const track of audio?.getAudioTracks() ?? []) stream.addTrack(track);
-    // 6 Mbit/s at 720p; scaled with the pixel count for HD so the extra detail isn't lost to compression.
-    const bits = Math.round((6_000_000 * (canvas.width * canvas.height)) / (EXPORT_WIDTH * 1280));
-    this.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.min(14_000_000, bits) });
-    this.recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) this.chunks.push(e.data);
-    };
-    this.recorder.start(500);
+    this.video = stream.getVideoTracks();
+    try {
+      for (const track of audio?.getAudioTracks() ?? []) stream.addTrack(track);
+      // 6 Mbit/s at 720p; scaled with the pixel count for HD so the extra detail isn't lost to compression.
+      const bits = Math.round((6_000_000 * (canvas.width * canvas.height)) / (EXPORT_WIDTH * 1280));
+      this.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.min(14_000_000, bits) });
+      this.recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) this.chunks.push(e.data);
+      };
+      this.recorder.onerror = () => {
+        const cb = this.onError;
+        this.onError = null;
+        cb?.();
+      };
+      this.recorder.start(500);
+    } catch (err) {
+      this.release();
+      throw err;
+    }
   }
 
+  /** Resolves with the video, or rejects if the recorder failed or produced nothing. */
   stop(): Promise<Blob> {
-    return new Promise((done) => {
-      this.recorder.onstop = () => done(new Blob(this.chunks, { type: this.mime.split(';')[0] }));
-      this.recorder.stop();
+    this.onError = null;
+    return new Promise<Blob>((done, fail) => {
+      this.recorder.onstop = () => {
+        this.release();
+        const blob = new Blob(this.chunks, { type: this.mime.split(';')[0] });
+        if (blob.size > 0) done(blob);
+        else fail(new Error('Empty recording'));
+      };
+      this.recorder.onerror = () => {
+        this.release();
+        fail(new Error('Recording failed'));
+      };
+      try {
+        if (this.recorder.state === 'inactive') this.recorder.onstop?.(new Event('stop'));
+        else this.recorder.stop();
+      } catch (err) {
+        this.release();
+        fail(err);
+      }
     });
   }
 
   cancel(): void {
+    this.onError = null;
     this.recorder.onstop = null;
-    if (this.recorder.state !== 'inactive') this.recorder.stop();
+    this.recorder.onerror = null;
+    try {
+      if (this.recorder.state !== 'inactive') this.recorder.stop();
+    } catch {
+      // Already stopped.
+    }
+    this.release();
+  }
+
+  private release(): void {
+    for (const t of this.video) t.stop();
   }
 }
 
 /** Hands a finished file to the user: the share sheet where it can take files, otherwise a download. */
-export async function deliverFile(blob: Blob, name: string): Promise<'shared' | 'saved' | 'failed'> {
-  if (isNative) return (await sendFile(blob, name)) ? 'shared' : 'failed';
+export async function deliverFile(blob: Blob, name: string): Promise<'shared' | 'saved' | 'dismissed' | 'unknown' | 'failed'> {
+  if (isNative) {
+    const ok = await sendFile(blob, name);
+    return ok === null ? 'unknown' : ok ? 'shared' : 'failed';
+  }
   const file = new File([blob], name, { type: blob.type });
   try {
     if (navigator.canShare?.({ files: [file] })) {
@@ -65,7 +112,8 @@ export async function deliverFile(blob: Blob, name: string): Promise<'shared' | 
       return 'shared';
     }
   } catch (err) {
-    if ((err as Error)?.name === 'AbortError') return 'shared';
+    // Closing the share sheet isn't a failure, but nothing was shared either.
+    if ((err as Error)?.name === 'AbortError') return 'dismissed';
   }
   try {
     const url = URL.createObjectURL(blob);

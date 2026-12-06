@@ -11,7 +11,8 @@ export function cleanCredit(name: string): string {
   return name.normalize('NFC').replace(/[^\p{L}\p{N} _.@-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 }
 
-const list = (xs: string[]) => `[${xs.join(', ')}]`;
+/** Every member quoted: unquoted, YAML 1.1 readers turn `no` (Norway), `on` or `y` into booleans. */
+const list = (xs: string[]) => `[${xs.map((x) => JSON.stringify(x)).join(', ')}]`;
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
 // orbit.py's own values, for turning the app's multipliers into its absolute units.
@@ -77,7 +78,7 @@ export function specToYaml(spec: Spec, credit: string, link: string): string {
   else if (s.gravity !== 1 && g) lines.push(`gravity: ${Math.round(g * s.gravity)}`);
   const r = ballR(spec, s.rings);
   if (s.size !== 1 && r) lines.push(`ball_r: ${Math.round(r * s.size)}`);
-  lines.push(`target_seconds: ${list(s.target_seconds.map(String))}`, 'out: video.mp4');
+  lines.push(`target_seconds: [${s.target_seconds.join(', ')}]`, 'out: video.mp4');
   const who = cleanCredit(credit);
   if (who) lines.push(`credit: ${JSON.stringify(who)}`);
   lines.push(`app_link: ${JSON.stringify(link)}`);

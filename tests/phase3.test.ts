@@ -60,11 +60,11 @@ describe('unlocks', () => {
   });
   it('limits saved sims to the free slots unless Unlimited Slots is owned', () => {
     const spec: Spec = { kind: 'grow', seed: 1, melody: 'canon' };
-    for (let i = 0; i < SANDBOX_SLOTS; i++) expect(saveSim(spec)).toBe(true);
-    expect(saveSim(spec)).toBe(false);
+    for (let i = 0; i < SANDBOX_SLOTS; i++) expect(saveSim(spec)).toBe('saved');
+    expect(saveSim(spec)).toBe('full');
     shop.owned.add('slots');
     expect(slotLimit()).toBe(MAX_SLOTS);
-    expect(saveSim(spec)).toBe(true);
+    expect(saveSim(spec)).toBe('saved');
     expect(store.sims).toHaveLength(SANDBOX_SLOTS + 1);
   });
   it('falls back to the classic look for unknown skins and trails', () => {

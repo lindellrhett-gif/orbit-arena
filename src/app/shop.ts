@@ -27,7 +27,7 @@ export const PRODUCTS: Product[] = [
   { id: 'hd', name: 'HD Export', blurb: 'Save videos in full 1080p with no watermark.', unlocks: ['hd'] },
   { id: 'skins', name: 'Skins & Trails', blurb: 'New ball styles and trail effects for every sim.', unlocks: ['skins'] },
   { id: 'melodies', name: 'Melody Pack', blurb: '8 more public-domain classics for your own sims.', unlocks: ['melodies'] },
-  { id: 'slots', name: 'Unlimited Slots', blurb: 'Save as many of your own sims as you like.', unlocks: ['slots'] },
+  { id: 'slots', name: 'Unlimited Slots', blurb: 'Save up to 200 of your own sims instead of 5.', unlocks: ['slots'] },
 ];
 
 /** The number in a localized price ("$1.99", "1,99 €", "¥160", "1.234,50 kr"), or null if there isn't one. */
@@ -44,9 +44,14 @@ export function priceValue(price: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Whole percent Everything saves over the four extras bought one by one, or null without all five prices. */
-export function bundleSaving(prices: Partial<Record<ProductId, string>>): number | null {
-  const ids: Unlock[] = ['hd', 'skins', 'melodies', 'slots'];
+export const EXTRAS: Unlock[] = ['hd', 'skins', 'melodies', 'slots'];
+
+/**
+ * Whole percent Everything saves over buying `ids` (by default all four extras) one by one, or null without their
+ * prices, when there's nothing left to buy, or when it saves less than 5%.
+ */
+export function bundleSaving(prices: Partial<Record<ProductId, string>>, ids: readonly Unlock[] = EXTRAS): number | null {
+  if (ids.length === 0) return null;
   const all = prices.everything ? priceValue(prices.everything) : null;
   const parts = ids.map((id) => (prices[id] ? priceValue(prices[id]!) : null));
   if (all === null || parts.some((v) => v === null)) return null;
@@ -57,7 +62,8 @@ export function bundleSaving(prices: Partial<Record<ProductId, string>>): number
 
 const IDS = new Set<string>(PRODUCTS.map((p) => p.id));
 
-export type BuyStatus = 'bought' | 'restored' | 'cancelled' | 'pending' | 'failed' | 'unavailable';
+/** `unknown`: the store never said how a purchase ended; if it went through, it unlocks on its own later. */
+export type BuyStatus = 'bought' | 'restored' | 'cancelled' | 'pending' | 'failed' | 'unknown' | 'unavailable';
 
 export const shop = {
   /** Products this device owns (verified by the store on the native side). */
@@ -84,8 +90,17 @@ export function has(unlock: Unlock): boolean {
   return shop.owned.has(unlock) || shop.owned.has('everything');
 }
 
+/** The extras Everything would add to what this device already has. Empty means it would add nothing. */
+export function bundleAdds(): Unlock[] {
+  return EXTRAS.filter((u) => !has(u));
+}
+
+/**
+ * Whether the player already has everything this product gives. For Everything that includes owning all four extras
+ * bought separately, so it's never offered for nothing. (`shop.owned` still lists exactly what the store reports.)
+ */
 export function owns(id: ProductId): boolean {
-  return id === 'everything' ? shop.owned.has('everything') : has(id);
+  return id === 'everything' ? bundleAdds().length === 0 : has(id);
 }
 
 /** Purchases happen only in the apps. */

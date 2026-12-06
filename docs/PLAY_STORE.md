@@ -43,7 +43,7 @@ ramps, circle a black hole, multiply and smash blocks. Every bounce plays the ne
 • Works offline, no account, no ads, no tracking
 
 Optional extras, one-time purchases: HD export without the watermark, ball skins and trail effects, a pack of more
-classic melodies, and unlimited saved sims. They never change picks or points.
+classic melodies, and up to 200 saved sims. They never change picks or points.
 
 | Asset | File | Rule |
 |---|---|---|
@@ -76,6 +76,11 @@ melodies does; answering that honestly may still bring Families review.
 device; purchases go through Google Play Billing, which Google handles under its own policy and which isn't
 declared by the app. Encryption in transit and deletion requests don't apply when nothing is collected.
 
+**Backup.** The app keeps Android's Auto Backup on (`allowBackup`), so progress and the cached list of owned
+extras can return after a reinstall or on a new phone. That copy goes to the player's own Google account under
+Google's policy, not to the developer, so it isn't "collected" for Data safety. The privacy page says so. A restored
+purchase cache is rechecked with Google Play: if Play lists nothing for the account, the restored unlocks go away.
+
 ## In-app products (Monetize → Products → In-app products)
 
 Only available after an upload that includes the Billing library (any track). Product IDs match iOS and can never
@@ -83,11 +88,11 @@ be reused. All are one-time products (not subscriptions).
 
 | Product ID | Name | Description (80 max) | Price (USD) |
 |---|---|---|---|
-| `com.rhettlindell.orbitarena.everything` | Everything | HD export, skins, melodies, unlimited slots | $3.99 |
-| `com.rhettlindell.orbitarena.hd` | HD Export | 1080p videos with no watermark | $1.99 |
+| `com.rhettlindell.orbitarena.everything` | Everything | HD export, skins, melodies, 200 slots | $4.99 |
+| `com.rhettlindell.orbitarena.hd` | HD Export | 1080p videos with no watermark | $2.99 |
 | `com.rhettlindell.orbitarena.skins` | Skins & Trails | New ball skins and trail effects | $1.99 |
 | `com.rhettlindell.orbitarena.melodies` | Melody Pack | 8 more public-domain melodies | $0.99 |
-| `com.rhettlindell.orbitarena.slots` | Unlimited Slots | Save as many of your own sims as you like | $0.99 |
+| `com.rhettlindell.orbitarena.slots` | Unlimited Slots | Save up to 200 of your own sims instead of 5 | $0.99 |
 
 Selling them needs a payments profile (Setup → Payments profile: bank account and tax info). Google takes 15% on
 the first $1M a year for every developer.

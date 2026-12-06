@@ -4,11 +4,11 @@
 type NativeMessage =
   | { type: 'haptic'; kind: 'light' | 'success' | 'warning' }
   | { type: 'share'; text: string; url: string }
-  | { type: 'save'; key: string; value: string }
+  | { type: 'save'; key: string; value: string; rev?: number }
   | { type: 'open'; url: string }
-  | { type: 'file-start'; id: string; name: string; mime: string }
-  | { type: 'file-chunk'; id: string; data: string }
-  | { type: 'file-end'; id: string }
+  | { type: 'file-start'; id: string; name: string; mime: string; size: number }
+  | { type: 'file-chunk'; id: string; seq: number; data: string }
+  | { type: 'file-end'; id: string; chunks: number }
   | { type: 'iap-init' }
   | { type: 'iap-buy'; id: string }
   | { type: 'iap-restore' }
@@ -17,8 +17,42 @@ type NativeMessage =
 /** Messages from the native side (in-app purchases). */
 export type FromNative =
   | { type: 'iap-state'; ready: boolean; owned: string[]; prices: Record<string, string> }
-  | { type: 'iap-result'; id: string; status: 'bought' | 'restored' | 'cancelled' | 'pending' | 'failed'; message?: string }
-  | { type: 'file-result'; id: string; ok: boolean };
+  | { type: 'iap-result'; id: string; status: NativeBuyStatus }
+  | { type: 'file-result'; id: string; ok: boolean }
+  | { type: 'save-result'; key: string; rev?: number; ok: boolean };
+
+const BUY_STATUSES = ['bought', 'restored', 'cancelled', 'pending', 'failed', 'unknown'] as const;
+type NativeBuyStatus = (typeof BUY_STATUSES)[number];
+
+const isStr = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
+
+/** Checks a message from the app field by field (it arrives as plain JavaScript), or returns null. */
+export function cleanFromNative(raw: unknown): FromNative | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const m = raw as Record<string, unknown>;
+  switch (m.type) {
+    case 'iap-state': {
+      if (typeof m.ready !== 'boolean' || !Array.isArray(m.owned) || typeof m.prices !== 'object' || m.prices === null) return null;
+      const owned = m.owned.filter((id): id is string => isStr(id, 20)).slice(0, 10);
+      const prices = Object.fromEntries(
+        Object.entries(m.prices as Record<string, unknown>).filter((e): e is [string, string] => isStr(e[0], 20) && isStr(e[1], 32)).slice(0, 10),
+      );
+      return { type: 'iap-state', ready: m.ready, owned, prices };
+    }
+    case 'iap-result':
+      return isStr(m.id, 20) && BUY_STATUSES.includes(m.status as NativeBuyStatus)
+        ? { type: 'iap-result', id: m.id, status: m.status as NativeBuyStatus }
+        : null;
+    case 'file-result':
+      return isStr(m.id, 40) && typeof m.ok === 'boolean' ? { type: 'file-result', id: m.id, ok: m.ok } : null;
+    case 'save-result':
+      return isStr(m.key, 100) && typeof m.ok === 'boolean'
+        ? { type: 'save-result', key: m.key, ok: m.ok, rev: typeof m.rev === 'number' ? m.rev : undefined }
+        : null;
+    default:
+      return null;
+  }
+}
 
 type NativeWindow = Window & {
   ReactNativeWebView?: { postMessage(data: string): void };
@@ -49,7 +83,10 @@ const handlers = new Set<(msg: FromNative) => void>();
 /** Listens for messages from the native app (purchases in shop.ts, file results here). */
 export function onNative(handler: (msg: FromNative) => void): void {
   handlers.add(handler);
-  w.__orbitFromNative = (msg) => handlers.forEach((h) => h(msg));
+  w.__orbitFromNative = (raw) => {
+    const msg = cleanFromNative(raw);
+    if (msg) handlers.forEach((h) => h(msg));
+  };
 }
 
 export function tapHaptic(): void {
@@ -88,9 +125,18 @@ export async function shareLink(text: string, url: string): Promise<'shared' | '
   }
 }
 
+/** The copy the app read from its durable storage at launch (null on the web). */
+export function nativeSaved(key: string): string | null {
+  const v = w.__ORBIT_NATIVE__?.saved?.[key];
+  return typeof v === 'string' && v ? v : null;
+}
+
 export async function loadValue(key: string): Promise<string | null> {
-  const saved = w.__ORBIT_NATIVE__?.saved[key];
-  if (saved) return saved;
+  return nativeSaved(key) ?? readLocal(key);
+}
+
+/** The browser's copy only (never the app's boot copy), so a tab can see what another tab saved since it opened. */
+export function readLocal(key: string): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
@@ -98,16 +144,20 @@ export async function loadValue(key: string): Promise<string | null> {
   }
 }
 
-export function saveValue(key: string, value: string): void {
-  if (isNative) post({ type: 'save', key, value });
+/** Returns false when the browser refused to store it (private mode, storage blocked or full). */
+export function saveValue(key: string, value: string, rev?: number): boolean {
+  if (isNative) post({ type: 'save', key, value, rev });
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch {
-    // Private mode or storage blocked: the app still works, it just won't remember.
+    // The app still works, it just won't remember.
+    return false;
   }
 }
 
 export function openExternal(url: string): void {
+  if (!/^https:\/\//.test(url)) return;
   if (isNative) post({ type: 'open', url });
   else window.open(url, '_blank', 'noopener');
 }
@@ -121,35 +171,56 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-/** How long to wait for the app's answer; the share sheet can stay open a while. No answer counts as shared. */
+/** How long to wait for the app's answer; the share sheet can stay open a while. */
 const FILE_TIMEOUT_MS = 5 * 60_000;
-const fileWaits = new Map<string, (ok: boolean) => void>();
+const fileWaits = new Map<string, (ok: boolean | null) => void>();
 let listeningForFiles = false;
+/** One transfer at a time: the next waits for the previous one's answer. */
+let fileQueue: Promise<unknown> = Promise.resolve();
+let fileIds = 0;
 
 /**
- * Sends a file (a recorded video or a picture) to the app, which saves it and opens the share sheet. Resolves
- * false when the app couldn't write or share it.
+ * Sends a file (a recorded video or a picture) to the app, which saves it and opens the share sheet. Resolves true
+ * when the app confirmed it, false when it couldn't write or share it, and null when no answer came (unknown).
  */
-export async function sendFile(blob: Blob, name: string): Promise<boolean> {
+export function sendFile(blob: Blob, name: string): Promise<boolean | null> {
+  const run = fileQueue.then(() => transfer(blob, name));
+  fileQueue = run.catch(() => null);
+  return run;
+}
+
+async function transfer(blob: Blob, name: string): Promise<boolean | null> {
   if (!listeningForFiles) {
     listeningForFiles = true;
     onNative((msg) => msg.type === 'file-result' && fileWaits.get(msg.id)?.(msg.ok));
   }
-  const id = `${Date.now()}`;
-  const answer = new Promise<boolean>((done) => {
-    const timer = setTimeout(() => finish(true), FILE_TIMEOUT_MS);
-    const finish = (ok: boolean) => {
+  const id = `${Date.now().toString(36)}-${fileIds++}`;
+  const answer = new Promise<boolean | null>((done) => {
+    const timer = setTimeout(() => finish(null), FILE_TIMEOUT_MS);
+    const finish = (ok: boolean | null) => {
       clearTimeout(timer);
       fileWaits.delete(id);
       done(ok);
     };
     fileWaits.set(id, finish);
   });
-  post({ type: 'file-start', id, name, mime: blob.type });
+  post({ type: 'file-start', id, name, mime: blob.type, size: blob.size });
+  let seq = 0;
   for (let off = 0; off < blob.size; off += FILE_CHUNK) {
     const buf = new Uint8Array(await blob.slice(off, off + FILE_CHUNK).arrayBuffer());
-    post({ type: 'file-chunk', id, data: toBase64(buf) });
+    post({ type: 'file-chunk', id, seq: seq++, data: toBase64(buf) });
   }
-  post({ type: 'file-end', id });
+  post({ type: 'file-end', id, chunks: seq });
   return answer;
+}
+
+const saveFailed = new Set<() => void>();
+/** Runs when the app reports that a save didn't reach its storage (device full, say). */
+export function onSaveFailed(fn: () => void): void {
+  if (saveFailed.size === 0) {
+    onNative((msg) => {
+      if (msg.type === 'save-result' && !msg.ok) saveFailed.forEach((f) => f());
+    });
+  }
+  saveFailed.add(fn);
 }

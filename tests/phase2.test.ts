@@ -50,7 +50,7 @@ describe('submit', () => {
     const spec: Spec = { kind: 'battle', seed: 129, melody: 'canon', colors: ['red', 'blue'], gap_deg: 30 };
     const yaml = specToYaml(spec, 'Ana', 'https://example.com/?k=battle');
     expect(yaml).toContain('kind: battle');
-    expect(yaml).toContain('colors: [red, blue]');
+    expect(yaml).toContain('colors: ["red", "blue"]');
     expect(yaml).toContain('gap_deg: 30');
     expect(yaml).toContain('target_seconds: [20, 60]');
     expect(yaml).toContain('credit: "Ana"');

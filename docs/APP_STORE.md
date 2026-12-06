@@ -20,11 +20,11 @@ See extras."*
 
 | Reference name | Product ID | Price | Display name | Description |
 |---|---|---|---|---|
-| Everything | `com.rhettlindell.orbitarena.everything` | $3.99 | Everything | HD export, skins, melodies, unlimited slots |
-| HD Export | `com.rhettlindell.orbitarena.hd` | $1.99 | HD Export | 1080p videos with no watermark |
+| Everything | `com.rhettlindell.orbitarena.everything` | $4.99 | Everything | HD export, skins, melodies, 200 slots |
+| HD Export | `com.rhettlindell.orbitarena.hd` | $2.99 | HD Export | 1080p videos with no watermark |
 | Skins & Trails | `com.rhettlindell.orbitarena.skins` | $1.99 | Skins & Trails | New ball skins and trail effects |
 | Melody Pack | `com.rhettlindell.orbitarena.melodies` | $0.99 | Melody Pack | 8 more public-domain melodies |
-| Unlimited Slots | `com.rhettlindell.orbitarena.slots` | $0.99 | Unlimited Slots | Save as many of your own sims as you like |
+| Unlimited Slots | `com.rhettlindell.orbitarena.slots` | $0.99 | Unlimited Slots | Save up to 200 of your own sims instead of 5 |
 
 The first in-app purchases have to be submitted together with an app version: on the version page, add them under
 "In-App Purchases and Subscriptions" before submitting for review.
@@ -77,7 +77,7 @@ ramps, circle a black hole, multiply and smash blocks. Every bounce plays the ne
 - Works offline, no account, no ads, no tracking
 
 Optional extras, one-time purchases: HD export without the watermark, ball skins and trail effects, a pack of more
-classic melodies, and unlimited saved sims. They never change picks or points.
+classic melodies, and up to 200 saved sims. They never change picks or points.
 
 **What's new (0.3.0)**
 

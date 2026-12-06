@@ -17,7 +17,7 @@ const base = server.resolvedUrls.local[0];
 const SAFE = android
   ? '#app { padding-top: 24px !important; } .panel { padding-top: 36px !important; }'
   : '#app { padding-top: 62px !important; padding-bottom: 34px !important; } .panel { padding-top: 74px !important; }';
-const PRICES = { everything: '$3.99', hd: '$1.99', skins: '$1.99', melodies: '$0.99', slots: '$0.99' };
+const PRICES = { everything: '$4.99', hd: '$2.99', skins: '$1.99', melodies: '$0.99', slots: '$0.99' };
 
 const browser = await chromium.launch();
 const viewport = android ? { width: 360, height: 640 } : { width: 440, height: 956 };

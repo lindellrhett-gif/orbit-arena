@@ -38,8 +38,8 @@ Read this first, then `README.md` and `docs/DECISIONS.md`.
 - **iOS:** 0.2.0 (1) is in TestFlight (old layout and melodies). 0.2.0 (3), with the orbit.py melodies, the layout
   fix and the transparent splash logo, was built 2026-11-01 with auto-submit to TestFlight.
 - **Phase 3 (2026-11-01):** built, version 0.3.0, not yet in a build. Rhett's calls: no ads for now, Apple StoreKit
-  directly (expo-iap), five one-time unlocks (HD Export $1.99, Skins & Trails $1.99, Melody Pack $0.99, Unlimited
-  Slots $0.99, Everything $3.99), extras locked on the web. Store text and screenshots: `docs/APP_STORE.md`.
+  directly (expo-iap), five one-time unlocks (HD Export $2.99, Skins & Trails $1.99, Melody Pack $0.99, Unlimited
+  Slots $0.99, Everything $4.99), extras locked on the web. Store text and screenshots: `docs/APP_STORE.md`.
 
 ## Immediately next
 

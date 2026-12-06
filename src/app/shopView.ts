@@ -4,8 +4,11 @@
 import { SKINS, TRAILS, type Look, cleanLook } from '../render/looks';
 import { Renderer } from '../render/renderer';
 import { CX, CY, R0, type Sim, createSim } from '../sim/sim';
-import { ANDROID_APP_URL, IOS_APP_URL, PRODUCTS, STORE, type ProductId, buy, bundleSaving, canBuy, has, onShopChange, owns, refreshShop, restore, shop } from './shop';
-import { saveStore, store } from './store';
+import {
+  ANDROID_APP_URL, IOS_APP_URL, PRODUCTS, STORE, type ProductId, buy, bundleAdds, bundleSaving, canBuy, has, onShopChange, owns,
+  priceValue, refreshShop, restore, shop,
+} from './shop';
+import { store, updateStore } from './store';
 
 export type ShopHooks = {
   /** Skins or unlocks changed: redraw the game in the current look. */
@@ -53,6 +56,9 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     if (status === 'bought') hooks.toast(`${name} unlocked. Thank you!`, 2600);
     else if (status === 'pending') hooks.toast('Waiting for approval. It unlocks once the purchase is approved.', 3600);
     else if (status === 'failed') hooks.toast("The purchase didn't go through. You weren't charged.", 3200);
+    else if (status === 'unknown' || status === 'unavailable') {
+      hooks.toast(`No answer from ${STORE.name} yet. If the purchase went through, it unlocks on its own.`, 3600);
+    }
   };
 
   const restoreAll = async (): Promise<void> => {
@@ -121,15 +127,32 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     return b;
   };
 
+  /** For someone who already owns some extras: what Everything would add, and whether that's cheaper one by one. */
+  const everythingBlurb = (): string => {
+    const adds = bundleAdds();
+    const full = PRODUCTS[0].blurb;
+    if (adds.length === 4) return full;
+    const names = adds.map((u) => PRODUCTS.find((p) => p.id === u)!.name);
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    let text = `Adds ${list}, the ${names.length === 1 ? 'one' : names.length} you don't have yet.`;
+    const all = shop.prices.everything ? priceValue(shop.prices.everything) : null;
+    const parts = adds.map((u) => (shop.prices[u] ? priceValue(shop.prices[u]!) : null));
+    if (all !== null && parts.every((v) => v !== null) && parts.reduce<number>((a, v) => a + v!, 0) <= all) {
+      text += names.length === 1 ? ' Buying it on its own costs less.' : ' Buying them one by one costs less.';
+    }
+    return text;
+  };
+
   const products = () => {
     const list = el('div', 'products');
     for (const p of PRODUCTS) {
       const row = el('div', `product${p.id === focus ? ' focus' : ''}${p.id === 'everything' ? ' featured' : ''}`);
       const text = el('div', 'product-text');
       const name = el('b', '', p.name);
-      const saving = p.id === 'everything' && !owns('everything') && canBuy() ? bundleSaving(shop.prices) : null;
+      const bundle = p.id === 'everything' && !owns('everything') && canBuy();
+      const saving = bundle ? bundleSaving(shop.prices, bundleAdds()) : null;
       if (saving) name.append(' ', el('em', 'save', `Save ${saving}%`));
-      text.append(name, el('span', '', p.blurb));
+      text.append(name, el('span', '', bundle ? everythingBlurb() : p.blurb));
       row.append(text, buyButton(p.id));
       list.append(row);
     }
@@ -154,9 +177,10 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     preview = next;
     if (renderer) renderer.look = preview;
     if (has('skins')) {
-      store.settings.skin = preview.skin;
-      store.settings.trail = preview.trail;
-      saveStore();
+      updateStore((s) => {
+        s.settings.skin = preview.skin;
+        s.settings.trail = preview.trail;
+      });
       hooks.onLook();
     }
     render();
@@ -196,6 +220,7 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
   // A real battle sim, zoomed in on the ring so the skins are big enough to see.
   const startPreview = (): void => {
     const r = new Renderer(canvas);
+    r.reducedMotion = store.settings.reducedMotion;
     r.look = preview;
     renderer = r;
     const restart = () => {

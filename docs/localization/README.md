@@ -1,0 +1,47 @@
+# Store listing translations
+
+Translations of the App Store and Google Play listings in `APP_STORE.md` and `PLAY_STORE.md`, written 2026-12-02,
+in seven languages: one file per language, ready to paste. `listings.json` holds the same text for tools.
+
+| File | Language | App Store Connect | Google Play |
+|---|---|---|---|
+| `es.md` | Spanish (Latin America) | Spanish (Mexico) | Spanish (Latin America) – es-419 |
+| `pt-BR.md` | Portuguese (Brazil) | Portuguese (Brazil) | Portuguese (Brazil) – pt-BR |
+| `fr.md` | French | French | French (France) – fr-FR |
+| `de.md` | German | German | German – de-DE |
+| `ja.md` | Japanese | Japanese | Japanese – ja-JP |
+| `ko.md` | Korean | Korean | Korean – ko-KR |
+| `zh-Hant.md` | Chinese (Traditional) | Chinese (Traditional) | Chinese (Traditional) – zh-TW |
+
+Why these: the biggest casual-game markets where the app is sold. Traditional Chinese rather than Simplified, since
+China mainland is left out of availability and Taiwan and Hong Kong use Traditional. Spanish (Mexico) is the App
+Store's Latin American Spanish; Spain also reads it, and a Spain (es-ES) copy can be added later.
+
+## What was translated
+
+Name, subtitle, promotional text, keywords and description for the App Store; app name, short description and
+full description for Google Play; display names and descriptions for the five in-app purchases. "What's new" is
+left out because it changes with every version.
+
+- **Name.** "Orbit Arena" stays in English as the brand; the part after the colon is translated.
+- **Keywords** are written for what people search in each language (for example 癒し, 힐링 and 紓壓 for
+  "relaxing" or "soothing"), not translated word for word. As in English, they leave out words already in the name or
+  subtitle and have no spaces after commas. Apple counts the limit in characters, so CJK keywords have room to spare.
+- **Description** keeps the English facts: up to 200 saved sims, points are only a score, no ads or account. It ends
+  with one line saying the game's text is in English, since the app itself isn't translated yet. Delete that line
+  once it is.
+- **Prices** aren't part of the text. Set them once in USD (Everything $4.99, HD Export $2.99, Skins & Trails
+  $1.99, Melody Pack $0.99, Unlimited Slots $0.99) and each store converts them. `APP_STORE.md` and `PLAY_STORE.md`
+  show the same prices.
+
+## When to enter them
+
+- **App Store:** the name, subtitle, description and keywords can only change with a new version, so add the
+  languages on the next version's page (App Store Connect → the version → the language menu at the top right →
+  add each language). Promotional text can change at any time. In-app purchase names are added per language under
+  each product's App Store Localization.
+- **Google Play:** Store presence → Main store listing → Manage translations → Add your own translations. Wait for
+  the 0.3.1 review to finish first. Product names go under each in-app product's translations.
+
+Have a native speaker read them before release if you can. They were written carefully for a casual-game audience,
+but no native speaker has read them yet.

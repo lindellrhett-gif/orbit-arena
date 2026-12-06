@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.3.5 (iOS and Android builds; pick buttons and arena labels)
+
+- Pick buttons fit long country names: the flag stacks above the name when it won't fit beside it, multi-word names
+  wrap onto two lines, and text shrinks only as a last resort.
+- Name labels in the arena move above their ball when they would overlap another label, without flickering, and stay
+  inside the frame.
+- The shop, support page and README link the Android app on Google Play.
+
+## 0.3.4 (iOS build, and the Android update that also carries 0.3.2 and 0.3.3; fixes from a security audit)
+
+- Unlimited Slots now says what it gives: save up to 200 of your own sims instead of 5. When all 200 are full, Build
+  your own shows "200/200" and says to delete a saved sim to make room. Store descriptions say "up to 200 saved sims".
+- Saves: a damaged save keeps its healthy parts and a backup copy of the original; a save the device refuses is no
+  longer listed as saved.
+- Video export: if recording can't start or fails partway, you're back on the result card with a picture instead.
+  Going to the background cancels the recording. In the apps, exports run one at a time, are size-checked, kept in
+  their own folder and cleaned up.
+- The daily sims switch to the new day after midnight.
+- The closed phone menu no longer takes keyboard focus; focus moves into Build your own and Extras and back out.
+  Pinch zoom works.
+- Stats are built as plain text, not HTML. Norway stays `"no"` in submitted YAML. Reduced motion also applies to
+  previews and videos. A timed-out Grow no longer says "Filled".
+- Purchases (apps): the store is checked on every return to the foreground, Google Play acknowledgements keep
+  retrying, prices that didn't load are retried, and a purchase that never gets an answer stops blocking new ones
+  with a clear message. A refund or account change removes a cached unlock after 3 days, or right away on Restore.
+- Bridge (apps): the app only takes messages from the game page and checks every field, and only opens https links.
+  The page also checks what the app sends back. Android reloads the game if its web view crashes.
+- Dependencies: the critical `cross-spawn` advisory is fixed in both lockfiles; license page regenerated.
+
 ## 0.3.3 (iOS build; code review fixes)
 
 From a review of all the code (2026-12-01):

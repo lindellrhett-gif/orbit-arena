@@ -52,6 +52,8 @@ let draft: Spec = { kind: 'battle', seed: 0, melody: 'canon', colors: [...DEFAUL
 let useCountries = false;
 let fit = true;
 let query = '';
+/** Shown under Save after a save the device refused. */
+let saveNote = '';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -84,6 +86,59 @@ export function tidySpec(spec: Spec): Spec {
   return out;
 }
 
+/** Contestants used most recently in each mode, so switching to a non-contest kind and back keeps them. */
+const lastPicked = { colors: [...DEFAULT_COLORS], countries: [...DEFAULT_COUNTRIES] };
+
+/** Each valid contestant once, in order. */
+const distinct = (list: readonly string[] | undefined, table: object): string[] =>
+  [...new Set(list ?? [])].filter((c) => Object.prototype.hasOwnProperty.call(table, c));
+
+/** Whether a contest has the two different contestants it needs (other kinds always do). */
+export function contestReady(spec: Spec, countries = Boolean(spec.countries?.length)): boolean {
+  if (!isContest(spec.kind)) return true;
+  return countries ? distinct(spec.countries, COUNTRIES).length >= 2 : distinct(spec.colors, COLORS).length >= 2;
+}
+
+/**
+ * Changes the kind while keeping who plays: a contest gets the contestants last used in the chosen mode (colors or
+ * countries), even after a detour through a kind without contestants.
+ */
+export function switchKind(spec: Spec, kind: Kind, countries: boolean): Spec {
+  rememberPicked(spec);
+  const next = tidySpec({ ...spec, kind });
+  if (isContest(kind)) {
+    delete next.colors;
+    delete next.countries;
+    if (countries) next.countries = [...lastPicked.countries];
+    else next.colors = [...lastPicked.colors];
+  }
+  return next;
+}
+
+function rememberPicked(spec: Spec): void {
+  const countries = distinct(spec.countries, COUNTRIES);
+  const colors = distinct(spec.colors, COLORS);
+  if (countries.length >= 2) lastPicked.countries = countries;
+  if (colors.length >= 2) lastPicked.colors = colors;
+}
+
+/** A draft loaded from a saved sim or a remix: repeated or unknown contestants are dropped, and a list too short to
+ * play falls back to the defaults, so the builder never starts from a contest that can't run. */
+function cleanDraft(spec: Spec): { spec: Spec; countries: boolean } {
+  const out: Spec = { ...spec, melody: ownMelody(spec.melody) };
+  if (!isContest(out.kind)) return { spec: out, countries: false };
+  const countries = distinct(spec.countries, COUNTRIES);
+  const colors = distinct(spec.colors, COLORS);
+  delete out.countries;
+  delete out.colors;
+  if (spec.countries?.length) {
+    out.countries = countries.length >= 2 ? countries.slice(0, 12) : [...DEFAULT_COUNTRIES];
+    return { spec: out, countries: true };
+  }
+  out.colors = colors.length >= 2 ? colors.slice(0, 10) : [...DEFAULT_COLORS];
+  return { spec: out, countries: false };
+}
+
 export function openBuilder(
   root: HTMLElement,
   initial: Spec | null,
@@ -91,10 +146,7 @@ export function openBuilder(
   onClose: () => void,
   onShop: (product: ProductId) => void,
 ): void {
-  if (initial) {
-    draft = { ...initial, melody: ownMelody(initial.melody) };
-    useCountries = Boolean(initial.countries?.length);
-  }
+  if (initial) ({ spec: draft, countries: useCountries } = cleanDraft(initial));
   const render = (): void => {
     root.replaceChildren(header(), kindSection(), contestSection(), knobSection(), melodySection(), actions(), savedSection());
   };
@@ -117,8 +169,7 @@ export function openBuilder(
       const b = el('button', `kind${draft.kind === k ? ' on' : ''}`);
       b.append(el('b', '', k.toUpperCase()), el('span', '', KIND_INFO[k]));
       b.onclick = () => {
-        draft = tidySpec({ ...draft, kind: k });
-        if (isContest(k) && !draft.colors && !draft.countries) draft.colors = [...DEFAULT_COLORS];
+        draft = switchKind(draft, k, useCountries);
         render();
       };
       grid.append(b);
@@ -137,14 +188,9 @@ export function openBuilder(
     for (const [label, flags] of [['Colors', false], ['Countries', true]] as const) {
       const b = el('button', useCountries === flags ? 'on' : '', label);
       b.onclick = () => {
+        if (useCountries === flags) return;
         useCountries = flags;
-        if (flags) {
-          draft.countries = draft.countries?.length ? draft.countries : [...DEFAULT_COUNTRIES];
-          delete draft.colors;
-        } else {
-          draft.colors = draft.colors?.length ? draft.colors : [...DEFAULT_COLORS];
-          delete draft.countries;
-        }
+        draft = switchKind(draft, draft.kind, flags);
         render();
       };
       seg.append(b);
@@ -213,7 +259,8 @@ export function openBuilder(
       // On a phone the keyboard covers the lower half: bring the box (and its results under it) up to the top.
       search.onfocus = () => setTimeout(() => search.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
       fill();
-      sec.append(picked, el('p', 'hint', `${chosen.length} countries · 2 to 12`), search, results);
+      const n = chosen.length;
+      sec.append(picked, el('p', 'hint', n < 2 ? `Pick ${n ? 'one more country' : 'two countries'} · 2 to 12` : `${n} countries · 2 to 12`), search, results);
     }
     return sec;
   };
@@ -250,6 +297,7 @@ export function openBuilder(
     const sec = el('section', 'panel-sec');
     sec.append(el('h3', '', 'Melody'));
     const select = el('select', 'select');
+    select.setAttribute('aria-label', 'Melody');
     const pack = el('optgroup');
     pack.label = has('melodies') ? 'Melody Pack' : 'Melody Pack 🔒';
     for (const [id, m] of Object.entries(MELODIES)) {
@@ -283,19 +331,36 @@ export function openBuilder(
     const row = el('div', 'panel-actions');
     const limit = slotLimit();
     const full = store.sims.length >= limit;
-    const save = el('button', 'btn ghost', limit === SANDBOX_SLOTS ? `Save (${store.sims.length}/${limit})` : `Save (${store.sims.length})`);
+    // A contest needs two different contestants to start; Save and Play wait until there are.
+    const ready = contestReady(draft, useCountries);
+    const save = el('button', 'btn ghost', limit === SANDBOX_SLOTS || full ? `Save (${store.sims.length}/${limit})` : `Save (${store.sims.length})`);
     if (full && !has('slots')) {
       save.textContent = '🔒 Unlimited slots';
       save.onclick = () => onShop('slots');
     } else {
-      save.disabled = full;
+      save.disabled = full || !ready;
       save.onclick = () => {
-        if (saveSim(tidySpec(draft))) render();
+        const res = saveSim(tidySpec(draft));
+        saveNote = res === 'failed' ? "Couldn't save: this device's storage is full or blocked. Your sim is still here to play." : '';
+        render();
       };
     }
     const play = el('button', 'btn primary', '▶ Play');
+    play.disabled = !ready;
     play.onclick = () => onPlay({ spec: tidySpec(draft), fit });
     row.append(save, play);
+    if (saveNote) {
+      const wrap = el('div');
+      wrap.append(row, el('p', 'hint', saveNote));
+      saveNote = '';
+      return wrap;
+    }
+    if (full && has('slots')) {
+      // The ceiling that keeps the save small: say what it is and how to make room.
+      const wrap = el('div');
+      wrap.append(row, el('p', 'hint', `All ${limit} slots are full. Delete a saved sim below to make room.`));
+      return wrap;
+    }
     return row;
   };
 
@@ -306,18 +371,17 @@ export function openBuilder(
       return sec;
     }
     sec.append(el('h3', '', 'Saved sims'));
-    store.sims.forEach((saved, i) => {
+    store.sims.forEach((saved) => {
       const row = el('div', 'saved');
       const name = el('button', 'saved-name', `${saved.spec.kind.toUpperCase()} · ${defaultTitle(saved.spec).replace('\n', ' ')}`);
       name.onclick = () => {
-        draft = { ...saved.spec, melody: ownMelody(saved.spec.melody) };
-        useCountries = Boolean(saved.spec.countries?.length);
+        ({ spec: draft, countries: useCountries } = cleanDraft(saved.spec));
         render();
       };
       const del = el('button', 'icon small', '✕');
       del.setAttribute('aria-label', 'Delete saved sim');
       del.onclick = () => {
-        deleteSim(i);
+        deleteSim(saved.id);
         render();
       };
       row.append(name, del);

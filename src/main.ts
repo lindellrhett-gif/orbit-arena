@@ -10,11 +10,11 @@ import {
   type FeedItem, dailyItems, dateKey, guessLine, pickOptions, pickPrompt, pointsFor, randomItem, sharedItem,
   winningKey,
 } from './app/feed';
-import { askForReview, isNative, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
+import { askForReview, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
 import { type ProductId, has, initShop, onShopChange } from './app/shop';
 import { openShop } from './app/shopView';
 import {
-  bestDays, dailyStreak, loadStore, recentDays, recordPick, recordWatch, saveStore, store, winRate,
+  bestDays, dailyStreak, loadStore, recentDays, onStoreSync, recordPick, recordWatch, store, updateStore, winRate,
 } from './app/store';
 import { cleanCredit, specToYaml } from './app/submit';
 import { flagCss, preloadFlags } from './render/flags';
@@ -41,7 +41,7 @@ const el = {
   menuClose: $('menu-close'), drawer: $('drawer'), scrim: $('scrim'), stats: $('stats'), daily: $('daily'),
   optSound: $<HTMLInputElement>('opt-sound'), optMotion: $<HTMLInputElement>('opt-motion'), toast: $('toast'),
   version: $('version'), builder: $('builder'), shop: $('shop'), extrasBtn: $('extras-btn'), extrasNote: $('extras-note'),
-  upsell: $('upsell'),
+  upsell: $('upsell'), app: $('app'),
 };
 
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -90,9 +90,26 @@ function buildQueue(): void {
     queue.push(sharedItem(shared));
     history.replaceState(null, '', location.pathname);
   }
-  const today = dateKey();
-  for (const d of dailyItems(today)) if (!store.stats.daily.includes(d.dailyKey!)) queue.push(d);
+  queueDate = dateKey();
+  for (const d of dailyItems(queueDate)) if (!store.stats.daily.includes(d.dailyKey!)) queue.push(d);
   if (queue.length === 0) queue.push(randomItem(undefined, has('melodies')));
+}
+
+/** The day the queued daily sims belong to. */
+let queueDate = '';
+
+/**
+ * After midnight (the app left open, or back from the background) the queue swaps yesterday's unplayed dailies for
+ * today's. A daily already on screen keeps its own date, so finishing it still counts for the day it was from.
+ */
+function catchUpDay(): void {
+  const today = dateKey();
+  if (!queueDate || today === queueDate) return;
+  queueDate = today;
+  const fresh = dailyItems(today).filter((d) => !store.stats.daily.includes(d.dailyKey!));
+  const rest = queue.filter((q) => !q.dailyKey);
+  queue.length = 0;
+  queue.push(...fresh, ...rest);
 }
 
 /** Random sims played this session, for spacing out samples of the extras. */
@@ -120,6 +137,7 @@ function withSample(next: FeedItem): FeedItem {
 }
 
 function nextItem(): FeedItem {
+  catchUpDay();
   const next = withSample(queue.shift() ?? randomItem(lastKind, has('melodies')));
   if (queue.length === 0) {
     // Prepare the following sim while this one plays, so Next is instant.
@@ -289,7 +307,7 @@ function resultLine(): string {
   const t = `${r.seconds.toFixed(1)} s`;
   switch (sim.spec.kind) {
     case 'escape': return `${r.bounces} bounces · ${t}`;
-    case 'grow': return `Filled in ${t}`;
+    case 'grow': return r.completed === false ? `Didn't fill the ring · ${t}` : `Filled in ${t}`;
     case 'multiply': return `${sim.balls.length} balls in ${t}`;
     case 'blocks': return `${sim.balls.length} balls · ${t}`;
     case 'race': return `${t} · ${sim.teams.length} marbles`;
@@ -335,20 +353,33 @@ async function saveVideo(): Promise<void> {
   canvas.className = 'export-canvas';
   document.body.append(canvas);
   const r = new Renderer(canvas);
+  r.reducedMotion = store.settings.reducedMotion;
   r.resize(has('hd') ? HD_EXPORT_WIDTH : EXPORT_WIDTH, 1);
   // Your own look: a SKIN PREVIEW sim shows the skin on screen, but saved videos only use skins you own.
   r.look = ownLook();
-  if (!mime) {
+  const picture = async (why: string) => {
     // No video recording here: save a picture of the result and share the link instead.
     r.draw(sim, exportView(performance.now() / 1000));
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
     canvas.remove();
     if (blob) await deliverFile(blob, `orbit-arena-${item.spec.kind}-${item.spec.seed}.png`);
-    toast("This device can't record video, so here's a picture. The link replays the run.", 3200);
+    toast(why, 3200);
     await share();
+  };
+  if (!mime) {
+    await picture("This device can't record video, so here's a picture. The link replays the run.");
     return;
   }
   synth.unlock();
+  // Start the recorder before changing the screen: if it can't start, the result card and its buttons stay.
+  let rec: VideoRecorder;
+  try {
+    rec = new VideoRecorder(canvas, synth.recordStream(), mime);
+  } catch {
+    await picture("Video recording didn't start here, so here's a picture. The link replays the run.");
+    return;
+  }
+  rec.onError = () => abortRecording('The video stopped recording. Try again in a moment.');
   if (!store.settings.sound) toast('Sound is off, so the video will be silent');
   // Replay the run from the start onto the export canvas while recording it.
   sim = createSim(item.spec);
@@ -360,7 +391,7 @@ async function saveVideo(): Promise<void> {
   el.skip.hidden = true;
   phase = 'play';
   last = performance.now();
-  recording = { rec: new VideoRecorder(canvas, synth.recordStream(), mime), renderer: r, canvas, started: performance.now() };
+  recording = { rec, renderer: r, canvas, started: performance.now() };
   el.rec.hidden = false;
 }
 
@@ -381,10 +412,25 @@ function stopRecording(keep: boolean): void {
     const res = await deliverFile(blob, `orbit-arena-${of.spec.kind}-${of.spec.seed}.${fileExtension(blob.type)}`);
     if (res === 'saved') toast('Video saved');
     else if (res === 'failed') toast('Could not save the video');
-    if (res !== 'failed' && !has('hd') && item === of) {
+    else if (res === 'unknown') toast("The app didn't confirm the video. Try again if it didn't open.", 3200);
+    if ((res === 'shared' || res === 'saved') && !has('hd') && item === of) {
       setUpsell('Saved in 720p with the watermark. 1080p, no watermark:', 'HD Export', 'hd');
     }
+  }, () => {
+    r.canvas.remove();
+    toast('Could not save the video');
   });
+}
+
+/** Ends a recording without a video (cancelled, failed, or the app went to the background) and shows the result. */
+function abortRecording(message?: string): void {
+  if (!recording) return;
+  stopRecording(false);
+  while (!sim.result) sim.stepFrame();
+  phase = 'result';
+  sinceResult = 3;
+  el.result.hidden = false;
+  if (message) toast(message, 3000);
 }
 
 // ---- Submit ----------------------------------------------------------------------------------------------------
@@ -404,8 +450,8 @@ function openSubmit(): void {
 
 function showBuilder(initial: Spec | null): void {
   setMenu(false);
-  el.builder.hidden = false;
-  openBuilder(el.builder, initial, playBuilt, () => (el.builder.hidden = true), showShop);
+  setPanel(el.builder, true);
+  openBuilder(el.builder, initial, playBuilt, () => setPanel(el.builder, false), showShop);
 }
 
 // ---- Extras ----------------------------------------------------------------------------------------------------
@@ -423,16 +469,16 @@ function applyLook(): void {
 
 function showShop(focus: ProductId | null = null): void {
   setMenu(false);
-  el.shop.hidden = false;
+  setPanel(el.shop, true);
   openShop(el.shop, focus, { onLook: applyLook, toast, openExternal }, () => {
-    el.shop.hidden = true;
+    setPanel(el.shop, false);
     // The sandbox may be open underneath: redraw it so new unlocks (melodies, slots) show.
     if (!el.builder.hidden) showBuilder(null);
   });
 }
 
 function playBuilt({ spec, fit }: BuildResult): void {
-  el.builder.hidden = true;
+  setPanel(el.builder, false);
   toast('Setting up your sim…');
   // Let the toast paint before the (blocking) seed search.
   setTimeout(() => {
@@ -518,11 +564,27 @@ function updateScore(): void {
   el.points.textContent = `★ ${store.stats.points}`;
   el.streak.textContent = `🔥 ${store.stats.streak}`;
   const s = store.stats;
-  el.stats.innerHTML = [
-    [s.points, 'points'], [s.streak, 'streak'], [s.best, 'best streak'],
-    [s.picks, 'picks'], [s.wins, 'called it'], [`${winRate()}%`, 'win rate'],
-  ].map(([v, k]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+  el.stats.replaceChildren(
+    ...([
+      [s.points, 'points'], [s.streak, 'streak'], [s.best, 'best streak'],
+      [s.picks, 'picks'], [s.wins, 'called it'], [`${winRate()}%`, 'win rate'],
+    ] as const).map(([v, k]) => stat(v, k)),
+  );
   updateDaily();
+}
+
+/** Built from text nodes, never HTML strings: the numbers come from the saved game. */
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function stat(value: string | number, label: string): HTMLDivElement {
+  const d = node('div', 'stat');
+  d.append(node('b', '', String(value)), node('span', '', label));
+  return d;
 }
 
 function updateDaily(): void {
@@ -530,24 +592,31 @@ function updateDaily(): void {
   const log = store.days[today];
   const streak = dailyStreak(today);
   const week = recentDays(today, 7).reverse();
-  const dots = week
-    .map(({ date, log: d }) => {
-      const cls = !d ? '' : d.played >= 3 ? (d.called === 3 ? 'perfect' : 'done') : 'part';
-      return `<span class="day ${cls}" title="${date}: ${d ? `${d.called}/3 called` : 'not played'}">${date.slice(8)}</span>`;
-    })
-    .join('');
-  const best = bestDays(5)
-    .map(({ date, log: d }, i) => `<li><span>${i + 1}. ${date}</span><b>${d.called}/3 · ★ ${d.points}</b></li>`)
-    .join('');
-  el.daily.innerHTML = `
-    <p class="small">Three new sims every day, the same for everyone.</p>
-    <div class="stats">
-      <div class="stat"><b>${log ? `${log.called}/${log.played}` : '0/0'}</b><span>today</span></div>
-      <div class="stat"><b>${streak}</b><span>day streak</span></div>
-      <div class="stat"><b>${log ? log.points : 0}</b><span>points today</span></div>
-    </div>
-    <div class="days">${dots}</div>
-    ${best ? `<h4>Your best days</h4><ol class="best">${best}</ol>` : ''}`;
+  const days = node('div', 'days');
+  for (const { date, log: d } of week) {
+    const cls = !d ? '' : d.played >= 3 ? (d.called === 3 ? 'perfect' : 'done') : 'part';
+    const dot = node('span', `day ${cls}`.trim(), date.slice(8));
+    dot.title = `${date}: ${d ? `${d.called}/3 called` : 'not played'}`;
+    days.append(dot);
+  }
+  const stats = node('div', 'stats');
+  stats.append(
+    stat(log ? `${log.called}/${log.played}` : '0/0', 'today'),
+    stat(streak, 'day streak'),
+    stat(log ? log.points : 0, 'points today'),
+  );
+  const parts: HTMLElement[] = [node('p', 'small', 'Three new sims every day, the same for everyone.'), stats, days];
+  const best = bestDays(5);
+  if (best.length) {
+    const ol = node('ol', 'best');
+    best.forEach(({ date, log: d }, i) => {
+      const li = node('li');
+      li.append(node('span', '', `${i + 1}. ${date}`), node('b', '', `${d.called}/3 · ★ ${d.points}`));
+      ol.append(li);
+    });
+    parts.push(node('h4', '', 'Your best days'), ol);
+  }
+  el.daily.replaceChildren(...parts);
 }
 
 function updateSound(): void {
@@ -557,9 +626,46 @@ function updateSound(): void {
   synth.setMuted(!store.settings.sound);
 }
 
+/** On wide screens the menu is a sidebar that's always there; on phones it slides in over the game. */
+const wideLayout = typeof matchMedia === 'function' ? matchMedia('(min-width: 960px)') : null;
+
 function setMenu(open: boolean): void {
+  const wasOpen = el.drawer.classList.contains('open');
   el.drawer.classList.toggle('open', open);
   el.scrim.hidden = !open;
+  syncDrawer();
+  if (open && !wasOpen && !wideLayout?.matches) el.menuClose.focus();
+  else if (!open && wasOpen && el.drawer.contains(document.activeElement)) el.menuBtn.focus();
+}
+
+/** A closed phone menu sits off screen: keep keyboard and screen-reader focus out of it. */
+function syncDrawer(): void {
+  const open = el.drawer.classList.contains('open');
+  el.drawer.inert = !open && !wideLayout?.matches;
+  el.menuBtn.setAttribute('aria-expanded', String(open));
+}
+
+/** Where focus was before a panel (Build your own, Extras) opened, to put it back when the panel closes. */
+const panelReturn = new Map<HTMLElement, HTMLElement | null>();
+
+/** Opens or closes a full-screen panel: focus moves into it, and everything behind it is out of reach until it closes. */
+function setPanel(panel: HTMLElement, open: boolean): void {
+  if (open && panel.hidden) panelReturn.set(panel, document.activeElement as HTMLElement | null);
+  panel.hidden = !open;
+  const anyOpen = !el.builder.hidden || !el.shop.hidden;
+  for (const child of Array.from(el.app.children) as HTMLElement[]) {
+    if (child === el.builder || child === el.shop || child === el.toast) continue;
+    child.inert = anyOpen;
+  }
+  if (!anyOpen) syncDrawer();
+  if (open) {
+    const top = el.shop.hidden ? el.builder : el.shop;
+    requestAnimationFrame(() => top.querySelector<HTMLElement>('.panel-head button')?.focus());
+  } else {
+    const back = panelReturn.get(panel);
+    panelReturn.delete(panel);
+    if (back?.isConnected && !back.closest('[inert]')) back.focus();
+  }
 }
 
 /**
@@ -593,12 +699,14 @@ function wire(): void {
   el.next.addEventListener('click', () => load(nextItem()));
   el.share.addEventListener('click', () => void share());
   el.video.addEventListener('click', () => void saveVideo());
-  el.recCancel.addEventListener('click', () => {
-    stopRecording(false);
-    while (!sim.result) sim.stepFrame();
-    phase = 'result';
-    sinceResult = 3;
-    el.result.hidden = false;
+  el.recCancel.addEventListener('click', () => abortRecording());
+  // A recording can't keep up in the background (no frames are drawn), so leaving the app cancels it.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) abortRecording('Video cancelled because the app was in the background.');
+    else {
+      catchUpDay();
+      updateScore();
+    }
   });
   el.remix.addEventListener('click', () => showBuilder(item.spec));
   el.buildBtn.addEventListener('click', () => showBuilder(null));
@@ -625,20 +733,17 @@ function wire(): void {
     el.result.hidden = false;
   });
   el.sound.addEventListener('click', () => {
-    store.settings.sound = !store.settings.sound;
+    updateStore((s) => (s.settings.sound = !s.settings.sound));
     synth.unlock();
     updateSound();
-    saveStore();
   });
   el.optSound.addEventListener('change', () => {
-    store.settings.sound = el.optSound.checked;
+    updateStore((s) => (s.settings.sound = el.optSound.checked));
     updateSound();
-    saveStore();
   });
   el.optMotion.addEventListener('change', () => {
-    store.settings.reducedMotion = el.optMotion.checked;
+    updateStore((s) => (s.settings.reducedMotion = el.optMotion.checked));
     renderer.reducedMotion = store.settings.reducedMotion;
-    saveStore();
   });
   el.menuBtn.addEventListener('click', () => setMenu(true));
   el.extrasBtn.addEventListener('click', () => showShop());
@@ -651,6 +756,8 @@ function wire(): void {
     );
   }
   window.addEventListener('resize', layout);
+  wideLayout?.addEventListener('change', syncDrawer);
+  syncDrawer();
   new ResizeObserver(layout).observe(el.stage);
 }
 
@@ -665,6 +772,16 @@ async function boot(): Promise<void> {
   wire();
   updateScore();
   updateSound();
+  // The app couldn't write to the device's storage (it's full, say): progress since then may not last.
+  onSaveFailed(() => toast("Couldn't save on this device. Free up some space so your progress is kept.", 3600));
+  // Another tab saved: show its score and settings here too.
+  onStoreSync(() => {
+    updateScore();
+    updateSound();
+    applyLook();
+    renderer.reducedMotion = store.settings.reducedMotion;
+    el.optMotion.checked = store.settings.reducedMotion;
+  });
   try {
     await Promise.race([document.fonts.load(`700 40px ${FONT}`), new Promise((r) => setTimeout(r, 1200))]);
   } catch {

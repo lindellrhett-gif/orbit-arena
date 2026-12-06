@@ -22,6 +22,8 @@ html, body {
   font-family: var(--font);
   overflow: hidden;
   overscroll-behavior: none;
+  /* Pinch zoom stays available; double-tap zoom is off so quick taps on buttons don't zoom. */
+  touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
   /* No iOS long-press menu (copy, look up, link preview) over the game now that the app allows text input. */
