@@ -27,6 +27,13 @@ left out because it changes with every version.
 - **Keywords** are written for what people search in each language (for example 癒し, 힐링 and 紓壓 for
   "relaxing" or "soothing"), not translated word for word. As in English, they leave out words already in the name or
   subtitle and have no spaces after commas. Apple counts the limit in characters, so CJK keywords have room to spare.
+- **0.3.6 keyword change (Japanese and Spanish).** On 2026-12-06 Japan gave 449 search impressions but 1 page view
+  and no downloads; Mexico gave 135 impressions and 2 downloads. Broad words (暇つぶし "time killer", 癒し
+  "relaxing", 脱出 "escape", which also matches escape-room games) put the app in front of people looking for
+  something else. They are swapped for words that describe what the app is: マーブルレース (marble race),
+  国旗バトル (flag battle), 勝敗予想 (guess who wins), 物理演算 (physics). Spanish adds pelota, the usual Mexican word
+  for ball, and ganador (winner) in place of relajante and melodía. Check App Store Connect → Analytics → Sources by
+  territory a week after 0.3.6 to see if taps per impression went up.
 - **Description** keeps the English facts: up to 200 saved sims, points are only a score, no ads or account. It ends
   with one line saying the game's text is in English, since the app itself isn't translated yet. Delete that line
   once it is.

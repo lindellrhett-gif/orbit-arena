@@ -5,12 +5,16 @@
 // the page as the app does, with example prices, so the cards show prices rather than "In the app".
 // Google Play: node scripts/store-screens.mjs screens/play/phone android  (1080x1920, 9:16: Play allows at most
 // 2:1, so the iPhone shots don't fit; a 360x640 phone at 3x with an Android status bar's space).
+// Translated captions: add a language, e.g. node scripts/store-screens.mjs screens/store-ja ios ja (or android ja).
+// The app itself stays in English; only the caption above each shot changes. Japanese needs a Japanese system font
+// (Hiragino on a Mac; fonts-noto-cjk on Linux).
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { preview } from 'vite';
 
 const out = process.argv[2] ?? 'screens/store';
 const android = process.argv[3] === 'android';
+const lang = process.argv[4] ?? 'en';
 mkdirSync(`${out}/raw`, { recursive: true });
 const server = await preview({ preview: { port: 4180 }, logLevel: 'error' });
 const base = server.resolvedUrls.local[0];
@@ -37,15 +41,36 @@ async function open(query, { native = false } = {}) {
   return page;
 }
 
-// [file, headline, line under it]
-const CAPTIONS = {
-  '1-pick': ['Pick the winner', 'Then watch the physics decide'],
-  '2-race': ['Races & flag battles', '7 kinds of satisfying sims'],
-  '3-escape': ['Can it escape?', 'Every bounce plays a melody'],
-  '4-result': ['Keep your streak', '3 new daily sims for everyone'],
-  '5-build': ['Build your own sim', 'Save the video and share it anywhere'],
-  '6-extras': ['No ads. No account.', 'Optional one-time extras'],
+// [file, headline, line under it] for each language. Search results show the first three shots (or the preview
+// video and two shots), so those carry the hook in the shopper's own language.
+const CAPTIONS_BY_LANG = {
+  en: {
+    '1-pick': ['Pick the winner', 'Then watch the physics decide'],
+    '2-race': ['Races & flag battles', '7 kinds of satisfying sims'],
+    '3-escape': ['Can it escape?', 'Every bounce plays a melody'],
+    '4-result': ['Keep your streak', '3 new daily sims for everyone'],
+    '5-build': ['Build your own sim', 'Save the video and share it anywhere'],
+    '6-extras': ['No ads. No account.', 'Optional one-time extras'],
+  },
+  ja: {
+    '1-pick': ['勝者を予想しよう', 'あとは物理におまかせ'],
+    '2-race': ['レース＆国旗バトル', '7種類の気持ちいいシミュレーション'],
+    '3-escape': ['リングから脱出できる？', '跳ねるたびにメロディが鳴る'],
+    '4-result': ['連続正解をつなげよう', '毎日3つの新しいデイリーシム'],
+    '5-build': ['自分だけのシムを作ろう', '動画で保存して、どこでもシェア'],
+    '6-extras': ['広告なし・登録不要', '追加コンテンツは買い切り'],
+  },
+  es: {
+    '1-pick': ['Elige al ganador', 'Y mira cómo decide la física'],
+    '2-race': ['Carreras y banderas', '7 tipos de simulaciones satisfactorias'],
+    '3-escape': ['¿Podrá escapar?', 'Cada rebote toca una melodía'],
+    '4-result': ['Mantén tu racha', '3 simulaciones diarias nuevas para todos'],
+    '5-build': ['Crea tu simulación', 'Guarda el video y compártelo donde quieras'],
+    '6-extras': ['Sin anuncios. Sin cuenta.', 'Extras opcionales de pago único'],
+  },
 };
+const CAPTIONS = CAPTIONS_BY_LANG[lang];
+if (!CAPTIONS) throw new Error(`No captions for "${lang}". Have: ${Object.keys(CAPTIONS_BY_LANG).join(', ')}`);
 
 const shots = [
   ['1-pick', 'v=1&k=battle&s=7&m=canon&colors=red,blue,green,yellow,orange,purple', async (p) => {
@@ -111,7 +136,8 @@ async function frame(name) {
     @font-face { font-family: S; font-weight: 800; src: url(data:font/woff2;base64,${font(800)}); }
     @font-face { font-family: S; font-weight: 500; src: url(data:font/woff2;base64,${font(500)}); }
     html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; }
-    body { background: radial-gradient(120% 60% at 50% 0%, #2a1650 0%, #07080e 60%); color: #f2f3ff; font-family: S, sans-serif;
+    body { background: radial-gradient(120% 60% at 50% 0%, #2a1650 0%, #07080e 60%); color: #f2f3ff;
+      font-family: S, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif;
       display: flex; flex-direction: column; align-items: center; }
     h1 { margin: ${H * 0.055}px 20px 0; font-size: ${W * 0.082}px; font-weight: 800; line-height: 1.05; text-align: center;
       background: linear-gradient(90deg, #ff4fd8, #8b5cff 55%, #38bdf8); -webkit-background-clip: text; color: transparent; }
