@@ -626,8 +626,10 @@ function updateSound(): void {
   synth.setMuted(!store.settings.sound);
 }
 
-/** On wide screens the menu is a sidebar that's always there; on phones it slides in over the game. */
-const wideLayout = typeof matchMedia === 'function' ? matchMedia('(min-width: 960px)') : null;
+/** On wide landscape screens the menu is a sidebar that's always there; on phones and portrait iPads it slides in
+ * over the game. 4:3 or wider, so an on-screen keyboard shrinking a portrait tablet's height can't flip it. Keep the
+ * query the same as the side-panel media query in style.css. */
+const wideLayout = typeof matchMedia === 'function' ? matchMedia('(min-width: 960px) and (min-aspect-ratio: 4/3)') : null;
 
 function setMenu(open: boolean): void {
   const wasOpen = el.drawer.classList.contains('open');
@@ -756,7 +758,12 @@ function wire(): void {
     );
   }
   window.addEventListener('resize', layout);
-  wideLayout?.addEventListener('change', syncDrawer);
+  // Rotating an iPad crosses this breakpoint: close the phone menu so it doesn't come back on the next rotation, and
+  // move focus out of the sidebar before it becomes an inert off-screen drawer.
+  wideLayout?.addEventListener('change', () => {
+    if (el.drawer.contains(document.activeElement)) el.menuBtn.focus();
+    setMenu(false);
+  });
   syncDrawer();
   new ResizeObserver(layout).observe(el.stage);
 }

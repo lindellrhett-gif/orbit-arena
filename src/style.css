@@ -403,17 +403,22 @@ a { color: var(--blue); }
 .best { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
 .best li { display: flex; justify-content: space-between; background: var(--panel-2); border-radius: 8px; padding: 6px 10px; }
 
-/* Desktop: the menu becomes a side panel next to the arena. */
-@media (min-width: 960px) {
-  #app { grid-template-columns: 1fr minmax(0, auto) 1fr; grid-template-rows: auto 1fr; }
+/* Wide landscape screens, 4:3 or wider (desktop, iPad held sideways): the menu becomes a side panel next to the arena. Portrait
+   iPads keep the phone layout, where the arena can use the full width. The arena's column takes all the space the
+   panel leaves (an auto-width column would size to the arena, which layout() sizes to the column, so it never grew),
+   and the panel scrolls within the screen's height so its last links stay reachable. */
+@media (min-width: 960px) and (min-aspect-ratio: 4/3) {
+  #app { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
   .topbar { grid-column: 1 / -1; }
-  .stage { grid-column: 2; }
+  .stage { grid-column: 1; grid-row: 2; }
   .drawer {
     position: static;
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 2;
     transform: none;
     width: 340px;
+    max-height: calc(100% - 16px);
+    padding: 16px 18px;
     border: 1px solid var(--line);
     border-radius: 18px;
     margin: 0 16px 16px;
