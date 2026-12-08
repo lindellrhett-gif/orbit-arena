@@ -298,15 +298,17 @@ export function openBuilder(
     sec.append(el('h3', '', 'Melody'));
     const select = el('select', 'select');
     select.setAttribute('aria-label', 'Melody');
+    const carols = el('optgroup');
+    carols.label = 'Christmas';
     const pack = el('optgroup');
     pack.label = has('melodies') ? 'Melody Pack' : 'Melody Pack 🔒';
     for (const [id, m] of Object.entries(MELODIES)) {
       const o = el('option', '', m.pack && !has('melodies') ? `🔒 ${m.name}` : m.name);
       o.value = id;
       o.selected = id === draft.melody;
-      (m.pack ? pack : select).append(o);
+      (m.pack ? pack : m.carol || id === 'jingle_bells' ? carols : select).append(o);
     }
-    select.append(pack);
+    select.append(carols, pack);
     select.onchange = () => {
       const id = select.value as MelodyId;
       if (MELODIES[id].pack && !has('melodies')) {
