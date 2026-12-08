@@ -7,6 +7,11 @@ in order 1-6: the first three show in search results. Header asset (top of the p
 `screens/store/header.png`, 3840x1646; check it with the Preview button on the version page, since iPhone crops the sides. The plain shots are in `screens/store/raw/` (use
 `raw/6-extras.png` as the in-app purchase review screenshot).
 
+Translated screenshots (from 0.3.6): `node scripts/store-screens.mjs screens/store-ja ios ja` and `... screens/store-es
+ios es`, uploaded under the Japanese and Spanish (Mexico) languages on the version page. Only the captions change; the
+app shows English. App preview: `node scripts/app-preview.mjs` (from 0.3.6 it opens mid-race, since search results
+autoplay the first seconds muted). Set its poster frame to about 0:01, a busy race frame, not the pick screen.
+
 ## Before anything else (Rhett)
 
 - **Business → Agreements:** accept the Paid Apps Agreement and fill in banking and tax. In-app purchases don't load,

@@ -268,8 +268,10 @@ function showCard(): void {
     if (won) {
       el.resultBig.textContent = `You called it! +${pts} ★`;
       el.resultSub.textContent = store.stats.streak > 1 ? `🔥 ${store.stats.streak} in a row` : resultLine();
-      // Three right in a row: the player is enjoying it. Wait for the card to settle before the prompt.
-      if (store.stats.streak === 3) setTimeout(askForReview, 1500);
+      // A right call is the happiest moment in the app: ask on the second in a row or the third win
+      // overall (three in a row was too rare to reach). The native side limits how often it shows,
+      // and Apple and Google cap it again. Wait for the card to settle before the prompt.
+      if (store.stats.streak === 2 || store.stats.wins === 3) setTimeout(askForReview, 1500);
     } else {
       const mine = opts.find((o) => o.key === picked)?.label ?? picked;
       const g = guessLine(sim);

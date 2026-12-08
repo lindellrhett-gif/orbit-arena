@@ -23,10 +23,10 @@ Carreras de bolas y canicas
 Simulaciones de física satisfactorias que puedes jugar. Elige un color, un país o una canica, mira la partida y cada rebote toca una melodía clásica.
 ```
 
-**Keywords** (98 of 100)
+**Keywords** (95 of 100; from 0.3.6)
 
 ```
-satisfactorio,asmr,rebote,escapar,anillo,batalla,bandera,países,gravedad,relajante,melodía,adivina
+pelota,bandera,países,batalla,rebote,escapar,anillo,gravedad,asmr,satisfactorio,adivina,ganador
 ```
 
 **Description** (1259 of 4000)

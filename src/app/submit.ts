@@ -46,9 +46,12 @@ function ballR(spec: Spec, rings: number): number | undefined {
 export function specToYaml(spec: Spec, credit: string, link: string): string {
   const s = withDefaults(spec);
   const lines = ['# Orbit Arena sim made in the app', `kind: ${spec.kind}`, `title: ${JSON.stringify(defaultTitle(spec))}`];
-  // Melody Pack tunes aren't in orbit.py's MELODIES (it would stop with a KeyError), so use its default tune.
-  if (MELODIES[spec.melody].pack) lines.push(`# app melody: ${spec.melody} (not in orbit.py yet)`, 'melody: fur_elise');
-  else lines.push(`melody: ${spec.melody}`);
+  // Melody Pack tunes and the carols aren't in orbit.py's MELODIES (it would stop with a KeyError), so use its
+  // default tune, or Jingle Bells for a carol.
+  const m = MELODIES[spec.melody];
+  if (m.pack || m.carol) {
+    lines.push(`# app melody: ${spec.melody} (not in orbit.py yet)`, `melody: ${m.carol ? 'jingle_bells' : 'fur_elise'}`);
+  } else lines.push(`melody: ${spec.melody}`);
   if (spec.countries?.length) lines.push(`countries: ${list(spec.countries)}`);
   else if (spec.colors?.length) lines.push(`colors: ${list(spec.colors)}`);
   const spin = `spin: ${round2((s.spin * Math.PI) / 180)}`; // the app's spin is degrees per second, orbit.py's radians

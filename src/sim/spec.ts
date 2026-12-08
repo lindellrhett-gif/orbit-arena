@@ -13,6 +13,8 @@ export const isContest = (kind: Kind): boolean => CONTEST_KINDS.includes(kind);
 export const MELODY_IDS = [
   'fur_elise', 'ode_to_joy', 'mountain_king', 'twinkle', 'canon', 'nachtmusik', 'turkish_march', 'greensleeves',
   'jingle_bells',
+  // Christmas carols
+  'deck_the_halls', 'we_wish_you', 'o_christmas_tree', 'joy_to_the_world', 'silent_night', 'god_rest_ye',
   // Melody Pack
   'minuet_g', 'morning_mood', 'blue_danube', 'new_world', 'fifth_symphony', 'symphony_40', 'frere_jacques',
   'london_bridge',

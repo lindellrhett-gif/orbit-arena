@@ -154,6 +154,18 @@ async function open(name, query, { date, after = false } = {}) {
 const opt = (clip, text) => clip.page.locator('#options .opt', { hasText: text });
 
 const CLIPS = {
+  // Opens mid-race: search results autoplay the first seconds muted, and a still pick screen didn't stop anyone
+  // scrolling. The busiest frame comes first; the pick hook follows. No result shows, so the score stays at the
+  // starting save and the pick clip's win still counts up from it.
+  async race() {
+    const c = await open('race', 'v=1&k=race&s=1&m=greensleeves&colors=red,blue,green,yellow,orange,purple', {});
+    await c.until('#pick:not([hidden])');
+    await c.press(opt(c, 'PURPLE'));
+    await c.advance(RACE_SKIP);
+    await c.start();
+    await c.record(4.0);
+    return c.finish();
+  },
   // The hook: pick a color, watch it win.
   async pick() {
     const c = await open('pick', 'v=1&k=battle&s=8&m=canon&colors=red,blue,green,yellow,orange,purple');
@@ -164,16 +176,6 @@ const CLIPS = {
     await c.press(opt(c, 'GREEN'));
     await c.record(10.0);
     await c.record(0.8);
-    return c.finish();
-  },
-  // Marbles down the ramps, mid-race.
-  async race() {
-    const c = await open('race', 'v=1&k=race&s=1&m=greensleeves&colors=red,blue,green,yellow,orange,purple', { after: true });
-    await c.until('#pick:not([hidden])');
-    await c.press(opt(c, 'PURPLE'));
-    await c.advance(RACE_SKIP);
-    await c.start();
-    await c.record(4.0);
     return c.finish();
   },
   // Today's daily challenge (the DAILY tag shows), an escape through 6 rings.
@@ -218,8 +220,8 @@ for (const n of names) files.push(await CLIPS[n]());
 await browser.close();
 server.httpServer.close();
 
-// The clips in order, cut together with a short fade on each side of every cut so no note clicks. H.264 High@4.0,
-// 30 fps, ~11 Mbit/s constant (Apple's target is 10-12), AAC 256 kbit/s stereo at 48 kHz.
+// The clips in order (race, pick, daily, build, flags), cut together with a short fade on each side of every cut
+// so no note clicks. H.264 High@4.0, 30 fps, ~11 Mbit/s constant (Apple's target is 10-12), AAC 256 kbit/s stereo at 48 kHz.
 if (!only) {
   const fade = 'afade=t=in:d=0.02,areverse,afade=t=in:d=0.08,areverse';
   const graph = files.map((_, i) => `[${i}:a]${fade}[a${i}];`).join('')
@@ -228,7 +230,9 @@ if (!only) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...files.flatMap((f) => ['-i', f]), '-filter_complex', graph,
     '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0', '-preset', 'slow',
     '-b:v', '11M', '-minrate', '11M', '-maxrate', '11M', '-bufsize', '22M', '-x264-params', 'nal-hrd=cbr',
-    '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac_at', '-aac_at_mode', 'cbr', '-b:a', '256k', '-ar', '48000',
+    '-pix_fmt', 'yuv420p', '-r', String(FPS),
+    // Apple's AudioToolbox AAC on a Mac; ffmpeg's own AAC elsewhere (the Linux build has no aac_at).
+    ...(process.platform === 'darwin' ? ['-c:a', 'aac_at', '-aac_at_mode', 'cbr'] : ['-c:a', 'aac']), '-b:a', '256k', '-ar', '48000',
     '-ac', '2', '-movflags', '+faststart', final]);
   console.log(final);
 }
