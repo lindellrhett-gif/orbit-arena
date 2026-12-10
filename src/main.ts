@@ -11,7 +11,7 @@ import {
   winningKey,
 } from './app/feed';
 import { askForReview, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
-import { type ProductId, has, initShop, onShopChange } from './app/shop';
+import { ANDROID_APP_URL, type ProductId, has, initShop, onShopChange } from './app/shop';
 import { openShop } from './app/shopView';
 import {
   bestDays, dailyStreak, loadStore, recentDays, onStoreSync, recordPick, recordWatch, store, updateStore, winRate,
@@ -19,13 +19,23 @@ import {
 import { cleanCredit, specToYaml } from './app/submit';
 import { flagCss, preloadFlags } from './render/flags';
 import { CLASSIC, SKINS, TRAILS, cleanLook } from './render/looks';
-import { FONT, Renderer, type View } from './render/renderer';
+import { type EndCard, FONT, Renderer, type View } from './render/renderer';
 import { pickSeedWithin } from './sim/seeds';
 import { FPS, H, RaceSim, type Sim, W, createSim, dryRun } from './sim/sim';
 import { type Spec, defaultTitle, isContest, paramsToSpec, specToParams } from './sim/spec';
 
 const SHARE_BASE = 'https://lindellrhett-gif.github.io/orbit-arena/';
-const WATERMARK = 'Made with Orbit Arena · lindellrhett-gif.github.io/orbit-arena';
+/** The stores the app is in, for free exports: the Google Play half only once the Android app is live. */
+const STORES = ANDROID_APP_URL ? 'App Store & Google Play' : 'App Store';
+const WATERMARK = `Made with Orbit Arena · free on the ${STORES}`;
+/** Free exports end on a card naming the app and where to get it: fades in after the outro, then holds. */
+const END_CARD_FADE = 0.4;
+const END_CARD_SECONDS = 2.6;
+const END_CARD: Omit<EndCard, 'alpha'> = {
+  tagline: 'Guess the winner. Build your own.',
+  stores: `Free on the ${STORES}`,
+  search: 'Search “Orbit Arena”',
+};
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
@@ -344,9 +354,22 @@ function toast(msg: string, ms = 1800): void {
 
 // ---- Video export ----------------------------------------------------------------------------------------------
 
-function exportView(time: number): View {
-  const watermark = has('hd') ? undefined : WATERMARK;
-  return { title: item.title, hideContestants: false, showResult: phase === 'result', time, watermark };
+/** How long a recording runs after the result: the outro, plus the end card for free exports. */
+function recordingTail(): number {
+  return outroSeconds() + 0.5 + (has('hd') ? 0 : END_CARD_SECONDS);
+}
+
+/** endCardAt: seconds since the result while recording (the card shows after the outro); omitted for pictures. */
+function exportView(time: number, endCardAt?: number): View {
+  const free = !has('hd');
+  const view: View = {
+    title: item.title, hideContestants: false, showResult: phase === 'result', time, watermark: free ? WATERMARK : undefined,
+  };
+  if (free && endCardAt !== undefined && phase === 'result') {
+    const alpha = (endCardAt - outroSeconds() - 0.5) / END_CARD_FADE;
+    if (alpha > 0) view.endCard = { ...END_CARD, alpha: Math.min(1, alpha) };
+  }
+  return view;
 }
 
 async function saveVideo(): Promise<void> {
@@ -416,7 +439,7 @@ function stopRecording(keep: boolean): void {
     else if (res === 'failed') toast('Could not save the video');
     else if (res === 'unknown') toast("The app didn't confirm the video. Try again if it didn't open.", 3200);
     if ((res === 'shared' || res === 'saved') && !has('hd') && item === of) {
-      setUpsell('Saved in 720p with the watermark. 1080p, no watermark:', 'HD Export', 'hd');
+      setUpsell('Saved in 720p with the watermark. 1080p, no watermark or end card:', 'HD Export', 'hd');
     }
   }, () => {
     r.canvas.remove();
@@ -533,7 +556,7 @@ function tick(now: number): void {
     if (phase === 'result') {
       sinceResult += dt;
       if (recording) {
-        if (sinceResult > outroSeconds() + 0.5) {
+        if (sinceResult > recordingTail()) {
           stopRecording(true);
           el.result.hidden = false;
         }
@@ -544,7 +567,7 @@ function tick(now: number): void {
   }
   draw(now / 1000);
   if (recording) {
-    recording.renderer.draw(sim, exportView(now / 1000));
+    recording.renderer.draw(sim, exportView(now / 1000, sinceResult));
     el.recTime.textContent = `REC ${((now - recording.started) / 1000).toFixed(1)} s`;
   }
   requestAnimationFrame(tick);
