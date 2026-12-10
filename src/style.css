@@ -57,6 +57,10 @@ a { color: var(--blue); }
 /* An iPad app in a resizable window (Stage Manager, iPadOS 26 windowing): the window's close/minimize buttons sit in
    the top-left corner over the logo, and the web view gets no safe-area inset for them. */
 .windowed .topbar, .windowed .panel-head { padding-left: 88px; }
+/* A narrow window has no room for the logo next to the window buttons and the score chips; the slide-in menu stays
+   clear of the buttons too. */
+@media (max-width: 500px) { .windowed .brand { display: none; } }
+.windowed .drawer { width: min(360px, calc(100vw - 100px)); }
 .score { margin-left: auto; display: flex; gap: 6px; min-width: 0; overflow: hidden; }
 .chip {
   background: var(--panel-2);
