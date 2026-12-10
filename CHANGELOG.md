@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.7 (iOS and Android; iPad, arena labels, video end card)
+
+- iPad: the app turns with the iPad in every direction. Landscape puts the arena and the side panel together in the
+  middle of the screen, and portrait uses the full-width layout. On iPadOS 26 the app fits resizable windows and
+  keeps clear of the window buttons. iPhone stays portrait.
+- Name labels in the arena no longer overlap when three or more marbles sit side by side: extra labels take a second
+  or third row above or below.
+- Free video exports end on a short card that says Orbit Arena is free on the App Store and Google Play, and the
+  watermark names the stores. HD Export videos stay clean.
+
 ## 0.3.6 (iOS and Android; carols, rating prompt, store assets)
 
 - Christmas carols: Deck the Halls, We Wish You a Merry Christmas, O Christmas Tree, Joy to the World, Silent Night and
