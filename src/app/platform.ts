@@ -57,7 +57,13 @@ export function cleanFromNative(raw: unknown): FromNative | null {
 type NativeWindow = Window & {
   ReactNativeWebView?: { postMessage(data: string): void };
   /** Set by the native app before the page loads: saved values from durable storage, and purchases it knows of. */
-  __ORBIT_NATIVE__?: { saved: Record<string, string>; owned?: string[]; platform?: 'ios' | 'android' };
+  __ORBIT_NATIVE__?: {
+    saved: Record<string, string>;
+    owned?: string[];
+    platform?: 'ios' | 'android';
+    /** An iPad on iPadOS 26+, where a windowed app has window buttons over its top-left corner. */
+    windowButtons?: boolean;
+  };
   /** Called by the native app (through injectJavaScript) to deliver a message. */
   __orbitFromNative?: (msg: FromNative) => void;
 };
@@ -73,6 +79,8 @@ function post(msg: NativeMessage): void {
 
 /** Purchases the native app had cached at launch, so unlocks work from the first frame and offline. */
 export const bootOwned: string[] = w.__ORBIT_NATIVE__?.owned ?? [];
+/** See `__ORBIT_NATIVE__.windowButtons`. */
+export const hasWindowButtons = Boolean(w.__ORBIT_NATIVE__?.windowButtons);
 
 export function postNative(msg: Extract<NativeMessage, { type: `iap-${string}` }>): void {
   if (isNative) post(msg);

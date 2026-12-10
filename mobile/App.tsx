@@ -493,7 +493,10 @@ export default function App() {
   // can't close the script tag.
   const html = useMemo(() => {
     if (!boot) return '';
-    const data = JSON.stringify({ saved: boot.saved, owned: boot.owned, platform: Platform.OS }).replace(/</g, '\\u003c');
+    // iPadOS 26 and later can run apps in windows with the close/minimize buttons over the top-left corner.
+    const windowButtons = Platform.OS === 'ios' && Platform.isPad && parseInt(String(Platform.Version), 10) >= 26;
+    const data = JSON.stringify({ saved: boot.saved, owned: boot.owned, platform: Platform.OS, windowButtons })
+      .replace(/</g, '\\u003c');
     // A function replacer, so `$&` or `$'` inside a saved value isn't read as a replacement pattern.
     return WEB_APP_HTML.replace('<head>', () => `<head><script>window.__ORBIT_NATIVE__ = ${data};</script>`);
   }, [boot]);
