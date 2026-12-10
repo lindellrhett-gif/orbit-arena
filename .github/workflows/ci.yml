@@ -17,7 +17,7 @@ jobs:
             package-lock.json
             mobile/package-lock.json
       - run: npm ci
-      # tests/audit-fixes.test.ts imports mobile/src/bridge.ts, whose tsconfig extends expo/tsconfig.base.
+      # tests/audit-fixes.test.ts imports mobile/src/bridge.ts, whose tsconfig extends expo's: it needs mobile's deps.
       - run: npm ci
         working-directory: mobile
       - run: npm run build

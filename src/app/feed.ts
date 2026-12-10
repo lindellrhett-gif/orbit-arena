@@ -38,10 +38,13 @@ function pickCountries(rng: Rng, n: number): string[] {
 
 /**
  * Builds a random spec (without a seed) from an RNG. Daily sims use a date-seeded RNG, the endless feed a random one.
- * `withPack` adds the Melody Pack tunes (random feed only, for owners).
+ * `withPack` adds the Melody Pack tunes (random feed only, for owners), `withCarols` the December carols (random
+ * feed only).
  */
-export function randomSpec(rng: Rng, kind: Spec['kind'], month: number, withPack = false): Omit<Spec, 'seed'> {
-  const melody = rng.pick(feedMelodies(month, withPack));
+export function randomSpec(
+  rng: Rng, kind: Spec['kind'], month: number, withPack = false, withCarols = false,
+): Omit<Spec, 'seed'> {
+  const melody = rng.pick(feedMelodies(month, withPack, withCarols));
   switch (kind) {
     case 'escape': {
       const rings = rng.pick([1, 1, 1, 2, 3, 4, 5, 6]);
@@ -105,13 +108,13 @@ export function randomItem(previousKind?: Spec['kind'], withPack = false): FeedI
   const kinds: Spec['kind'][] = ['escape', 'escape', 'battle', 'battle', 'race', 'orbit', 'grow', 'multiply', 'blocks'];
   let kind = rng.pick(kinds);
   if (kind === previousKind) kind = rng.pick(kinds);
-  let base = randomSpec(rng, kind, new Date().getMonth(), withPack);
+  let base = randomSpec(rng, kind, new Date().getMonth(), withPack, true);
   let found = pickSeedWithin({ ...base, seed: 0 }, rng.int(1_000_000), 600);
   // A run that only times out ends at the time limit, which makes its over/under easy to call: try other kinds
   // (battle, race and orbit always end with a winner) before settling for it.
   for (let i = 0; i < 2 && found.sim.result?.completed === false; i++) {
     kind = rng.pick(['battle', 'race', 'orbit'] as const);
-    base = randomSpec(rng, kind, new Date().getMonth(), withPack);
+    base = randomSpec(rng, kind, new Date().getMonth(), withPack, true);
     found = pickSeedWithin({ ...base, seed: 0 }, rng.int(1_000_000), 600);
   }
   const spec: Spec = { ...base, seed: found.seed };

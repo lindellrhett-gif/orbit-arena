@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.6 (iOS and Android; carols, rating prompt, store assets)
+
+- Christmas carols: Deck the Halls, We Wish You a Merry Christmas, O Christmas Tree, Joy to the World, Silent Night and
+  God Rest Ye Merry Gentlemen join Jingle Bells. They are free, pickable in Build your own under Christmas, and come
+  up in the random feed in December. Daily sims are unchanged.
+- The rating prompt asks after your second right call in a row or your third win, instead of only after three in a
+  row. It still shows at most once every 120 days, and Apple and Google limit it further.
+- Store: Japanese and Spanish screenshot captions, new Japanese and Spanish keywords, and an app preview that opens
+  mid-race.
+
 ## 0.3.5 (iOS and Android builds; pick buttons and arena labels)
 
 - Pick buttons fit long country names: the flag stacks above the name when it won't fit beside it, multi-word names

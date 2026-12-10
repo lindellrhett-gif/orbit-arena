@@ -6,7 +6,7 @@
     "name": "Orbit Arena: Simulador físico",
     "subtitle": "Carreras de bolas y canicas",
     "promo": "Simulaciones de física satisfactorias que puedes jugar. Elige un color, un país o una canica, mira la partida y cada rebote toca una melodía clásica.",
-    "keywords": "satisfactorio,asmr,rebote,escapar,anillo,batalla,bandera,países,gravedad,relajante,melodía,adivina",
+    "keywords": "pelota,bandera,países,batalla,rebote,escapar,anillo,gravedad,asmr,satisfactorio,adivina,ganador",
     "playShort": "Carreras de bolas y canicas. Elige al ganador; cada rebote toca una melodía.",
     "description": "Adivina el ganador y luego míralo en acción.\n\nOrbit Arena convierte simulaciones de física satisfactorias en un juego. Antes de cada partida, elige el color, el país o la canica que crees que ganará, o adivina si el resultado quedará por encima o por debajo de la línea. Luego mira: las bolas escapan de anillos que giran, luchan por quedarse dentro, bajan por rampas en zigzag, giran alrededor de un agujero negro, se multiplican y rompen bloques. Cada rebote toca la siguiente nota de una melodía de dominio público.\n\n- Tres simulaciones diarias nuevas cada día, las mismas para todos\n- Rachas y puntos (solo un marcador: nada que comprar, nada que apostar)\n- Crea tu propia simulación: elige el tipo, los colores o países, los anillos, las aberturas, el giro, la gravedad y la melodía\n- Guarda un video de cualquier partida y compártelo donde quieras\n- Los enlaces compartidos repiten exactamente la misma partida para tus amigos\n- Funciona sin conexión, sin cuenta, sin anuncios y sin rastreo\n\nExtras opcionales, de pago único: exportación en HD sin marca de agua, aspectos de bola y efectos de estela, un paquete con más melodías clásicas y hasta 200 simulaciones guardadas. Nunca cambian las elecciones ni los puntos.\n\nEl texto del juego está en inglés.",
     "iap": {
@@ -142,7 +142,7 @@
     "name": "Orbit Arena: 物理シミュレーション",
     "subtitle": "ボールとビー玉の爽快レース",
     "promo": "遊べる、見ていて気持ちいい物理シミュレーション。色・国・ビー玉を選んでレースを見守ろう。ボールが跳ねるたびにクラシックのメロディが鳴ります。",
-    "keywords": "癒し,ASMR,脱出,リング,色当て,バトル,国旗,重力,メロディ,予想,気持ちいい,玉転がし,暇つぶし",
+    "keywords": "マーブルレース,国旗バトル,国旗,国当て,色当て,勝敗予想,リング,回転,重力,物理演算,ASMR,メロディ,シミュレーター,気持ちいい,スロープ,ブラックホール",
     "playShort": "ボールとビー玉の爽快レース。勝者を予想しよう。跳ねるたびにメロディが鳴る！",
     "description": "勝者を予想して、結果を見届けよう。\n\nOrbit Arena は、見ていて気持ちいい物理シミュレーションをゲームにしました。各ラウンドの前に、勝つと思う色・国・ビー玉を選ぶか、結果がラインより上か下かを予想します。あとは見守るだけ。ボールが回転するリングから脱出し、円の中に残ろうと競い合い、ジグザグのスロープを転がり、ブラックホールの周りを回り、増えながらブロックを壊します。跳ねるたびに、パブリックドメインのメロディが一音ずつ鳴ります。\n\n- 毎日3つの新しいデイリーシム（全員共通）\n- 連続正解とポイント（ただのスコアです。購入も賭けもありません）\n- 自分だけのシムを作成：種類、色や国、リング、すき間、回転、重力、メロディを選択\n- どのラウンドも動画で保存して、どこにでもシェア\n- 共有リンクで、友だちにもまったく同じラウンドを再生\n- オフラインで動作。アカウント、広告、トラッキングなし\n\nオプションの追加コンテンツ（買い切り）：透かしなしのHD書き出し、ボールのスキンと軌跡エフェクト、クラシックのメロディ追加パック、最大200件のシム保存。予想やポイントには一切影響しません。\n\nゲーム内の表示は英語です。",
     "iap": {

@@ -22,6 +22,15 @@ describe('melody pack', () => {
     expect(withPack.slice(0, BASE.length)).toEqual(BASE);
     expect(withPack.filter((m) => MELODIES[m].pack)).toHaveLength(8);
   });
+  it('adds the carols to the random feed only in December', () => {
+    expect(feedMelodies(10, true, true).some((m) => MELODIES[m].carol)).toBe(false);
+    const dec = feedMelodies(11, false, true);
+    expect(dec.slice(0, BASE.length + 1)).toEqual([...BASE, 'jingle_bells']);
+    expect(dec.filter((m) => MELODIES[m].carol)).toHaveLength(6);
+    for (const date of ['2026-12-01', '2026-12-24', '2026-12-31']) {
+      for (const spec of dailySpecs(date)) expect(MELODIES[spec.melody].carol).toBeUndefined();
+    }
+  });
   it('has a melody for every id, all in a playable range', () => {
     expect(Object.keys(MELODIES).sort()).toEqual([...MELODY_IDS].sort());
     for (const m of Object.values(MELODIES)) {
@@ -38,6 +47,7 @@ describe('melody pack', () => {
     expect(yaml).toContain('melody: fur_elise\n');
     expect(yaml).toContain('# app melody: morning_mood');
     expect(specToYaml({ kind: 'escape', seed: 3, melody: 'canon' }, '', 'x')).toContain('melody: canon\n');
+    expect(specToYaml({ kind: 'escape', seed: 3, melody: 'silent_night' }, '', 'x')).toContain('melody: jingle_bells\n');
   });
 });
 
