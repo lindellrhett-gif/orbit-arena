@@ -54,6 +54,13 @@ a { color: var(--blue); }
 /* The name needs ~130 px; phones (up to 440 px wide) show only the logo so the buttons always fit. */
 @media (max-width: 500px) { .brand span { display: none; } }
 .brand img { border-radius: 50%; }
+/* An iPad app in a resizable window (Stage Manager, iPadOS 26 windowing): the window's close/minimize buttons sit in
+   the top-left corner over the logo, and the web view gets no safe-area inset for them. */
+.windowed .topbar, .windowed .panel-head { padding-left: 88px; }
+/* A narrow window has no room for the logo next to the window buttons and the score chips; the slide-in menu stays
+   clear of the buttons too. */
+@media (max-width: 500px) { .windowed .brand { display: none; } }
+.windowed .drawer { width: min(360px, calc(100vw - 100px)); }
 .score { margin-left: auto; display: flex; gap: 6px; min-width: 0; overflow: hidden; }
 .chip {
   background: var(--panel-2);
@@ -277,7 +284,10 @@ a { color: var(--blue); }
   padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
   -webkit-overflow-scrolling: touch;
 }
-.panel > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+/* Centered column on wide screens. The id selector keeps child rules that set `margin` (.hint, .products) from
+   overriding the auto side margins. */
+.panel > * { max-width: 560px; }
+#builder > *, #shop > * { margin-left: auto; margin-right: auto; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
 .panel-head h2 { margin: 0; font-size: 26px; }
 .panel-sec h3 { margin: 18px 0 8px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
@@ -403,17 +413,23 @@ a { color: var(--blue); }
 .best { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
 .best li { display: flex; justify-content: space-between; background: var(--panel-2); border-radius: 8px; padding: 6px 10px; }
 
-/* Desktop: the menu becomes a side panel next to the arena. */
-@media (min-width: 960px) {
-  #app { grid-template-columns: 1fr minmax(0, auto) 1fr; grid-template-rows: auto 1fr; }
+/* Wide landscape screens, 4:3 or wider (desktop, iPad held sideways): the menu becomes a side panel next to the arena. Portrait
+   iPads keep the phone layout, where the arena can use the full width. The panel scrolls within the screen's height
+   so its last links stay reachable. */
+@media (min-width: 960px) and (min-aspect-ratio: 4/3) {
+  /* The arena is 9:16, so in landscape its height usually decides its size. layout() works out its width from the
+     whole screen and sets --arena-col, so the arena and this panel sit side by side in the middle. */
+  #app { grid-template-columns: minmax(0, 1fr) var(--arena-col, minmax(0, 1fr)) auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .topbar { grid-column: 1 / -1; }
-  .stage { grid-column: 2; }
+  .stage { grid-column: 2; grid-row: 2; }
   .drawer {
     position: static;
     grid-column: 3;
     grid-row: 2;
     transform: none;
     width: 340px;
+    max-height: calc(100% - 16px);
+    padding: 16px 18px;
     border: 1px solid var(--line);
     border-radius: 18px;
     margin: 0 16px 16px;

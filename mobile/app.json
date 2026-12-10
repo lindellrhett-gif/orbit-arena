@@ -11,13 +11,19 @@
       "bundleIdentifier": "com.rhettlindell.orbitarena",
       "appleTeamId": "V7YLBXSTX2",
       "buildNumber": "1",
-      "supportsTablet": false,
+      "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
         "UIStatusBarStyle": "UIStatusBarStyleLightContent",
-        "NSPhotoLibraryAddUsageDescription": "Lets you save your Orbit Arena videos to Photos."
+        "NSPhotoLibraryAddUsageDescription": "Lets you save your Orbit Arena videos to Photos.",
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
       }
     },
     "android": {

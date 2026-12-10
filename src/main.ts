@@ -10,7 +10,7 @@ import {
   type FeedItem, dailyItems, dateKey, guessLine, pickOptions, pickPrompt, pointsFor, randomItem, sharedItem,
   winningKey,
 } from './app/feed';
-import { askForReview, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
+import { askForReview, hasWindowButtons, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
 import { ANDROID_APP_URL, type ProductId, has, initShop, onShopChange } from './app/shop';
 import { openShop } from './app/shopView';
 import {
@@ -81,15 +81,35 @@ let recording: { rec: VideoRecorder; renderer: Renderer; canvas: HTMLCanvasEleme
 
 function layout(): void {
   const box = el.stage.getBoundingClientRect();
-  const availW = box.width - 16;
+  // Side-panel layout: the arena's column is sized here, from the room the panel leaves (see style.css).
+  const wide = Boolean(wideLayout?.matches);
+  const app = getComputedStyle(el.app);
+  const room = el.app.clientWidth - parseFloat(app.paddingLeft) - parseFloat(app.paddingRight)
+    - el.drawer.getBoundingClientRect().width - 32;
+  const availW = (wide ? room : box.width) - 16;
   const availH = box.height - 8 - 32;
   const w = Math.max(200, Math.min(availW, (availH * W) / H));
   el.frame.style.width = `${w}px`;
   el.frameBar.style.width = `${w}px`;
   el.frame.style.height = `${(w * H) / W}px`;
+  if (wide) el.app.style.setProperty('--arena-col', `${Math.floor(Math.min(w + 16, room))}px`);
+  else el.app.style.removeProperty('--arena-col');
+  markWindowed();
   renderer.resize(w, window.devicePixelRatio || 1);
   draw();
   fitOptionLabels();
+}
+
+/**
+ * In the iPad app on iPadOS 26+, a window narrower than the screen is a resizable window with the system's window
+ * buttons over the top-left corner (see `.windowed` in style.css). Full screen, the web view is exactly as wide as one
+ * side of the screen. Not on the website or older iPadOS, where narrower windows have no such buttons.
+ */
+function markWindowed(): void {
+  if (!hasWindowButtons) return;
+  const w = window.innerWidth;
+  const full = [screen.width, screen.height].some((side) => Math.abs(side - w) <= 1);
+  document.documentElement.classList.toggle('windowed', !full);
 }
 
 // ---- Feed --------------------------------------------------------------------------------------------------
@@ -651,8 +671,10 @@ function updateSound(): void {
   synth.setMuted(!store.settings.sound);
 }
 
-/** On wide screens the menu is a sidebar that's always there; on phones it slides in over the game. */
-const wideLayout = typeof matchMedia === 'function' ? matchMedia('(min-width: 960px)') : null;
+/** On wide landscape screens the menu is a sidebar that's always there; on phones and portrait iPads it slides in
+ * over the game. 4:3 or wider, so an on-screen keyboard shrinking a portrait tablet's height can't flip it. Keep the
+ * query the same as the side-panel media query in style.css. */
+const wideLayout = typeof matchMedia === 'function' ? matchMedia('(min-width: 960px) and (min-aspect-ratio: 4/3)') : null;
 
 function setMenu(open: boolean): void {
   const wasOpen = el.drawer.classList.contains('open');
@@ -666,7 +688,8 @@ function setMenu(open: boolean): void {
 /** A closed phone menu sits off screen: keep keyboard and screen-reader focus out of it. */
 function syncDrawer(): void {
   const open = el.drawer.classList.contains('open');
-  el.drawer.inert = !open && !wideLayout?.matches;
+  // Also inert while a full-screen panel covers it (setPanel), e.g. after an iPad rotates under an open panel.
+  el.drawer.inert = (!open && !wideLayout?.matches) || !el.builder.hidden || !el.shop.hidden;
   el.menuBtn.setAttribute('aria-expanded', String(open));
 }
 
@@ -781,7 +804,12 @@ function wire(): void {
     );
   }
   window.addEventListener('resize', layout);
-  wideLayout?.addEventListener('change', syncDrawer);
+  // Rotating an iPad crosses this breakpoint: close the phone menu so it doesn't come back on the next rotation, and
+  // move focus out of the sidebar before it becomes an inert off-screen drawer.
+  wideLayout?.addEventListener('change', () => {
+    if (el.drawer.contains(document.activeElement)) el.menuBtn.focus();
+    setMenu(false);
+  });
   syncDrawer();
   new ResizeObserver(layout).observe(el.stage);
 }
