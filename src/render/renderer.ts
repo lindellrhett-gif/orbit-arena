@@ -22,9 +22,13 @@ export type View = {
   showResult: boolean;
   /** Real time in seconds, for hue cycling. */
   time: number;
-  /** Small mark in the corner for exported videos (Phase 2) and screenshots. */
+  /** Small line along the bottom of free exported videos and pictures. */
   watermark?: string;
+  /** Closing card of free exported videos, telling viewers where to get the app. alpha fades it in (0 to 1). */
+  endCard?: EndCard;
 };
+
+export type EndCard = { alpha: number; tagline: string; stores: string; search: string };
 
 type LabelTag = { id: number; text: string; x: number; y: number; r: number; color: string };
 /** x, y, width, height. */
@@ -161,7 +165,51 @@ export class Renderer {
     const statusY = sim.spec.kind === 'race' ? 1858 : CY + R0 + 150;
     if (!view.hideContestants) this.text(sim.status(), CX, statusY, `600 40px ${FONT}`, 'rgba(255,255,255,0.78)');
     if (view.showResult && sim.result) this.drawPill(sim);
-    if (view.watermark) this.text(view.watermark, CX, H - 40, `600 28px ${FONT}`, 'rgba(255,255,255,0.55)');
+    // In a race the status line sits low (1858), so the watermark drops below it.
+    const markY = sim.spec.kind === 'race' ? H - 14 : H - 40;
+    if (view.watermark) this.text(view.watermark, CX, markY, `600 28px ${FONT}`, 'rgba(255,255,255,0.55)');
+    if (view.endCard && view.endCard.alpha > 0) this.drawEndCard(view.endCard);
+  }
+
+  /**
+   * Darkens the finished run and puts the app's name and where to get it in the middle of the frame. Everything
+   * stays in the middle 880 x 560 px (y 680 to 1220), clear of the captions and buttons that TikTok, Reels and
+   * Shorts lay on top.
+   */
+  private drawEndCard(card: EndCard): void {
+    const ctx = this.ctx;
+    const a = Math.min(1, Math.max(0, card.alpha));
+    ctx.globalAlpha = a * 0.86;
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a;
+    this.drawMark(760, 2.4);
+    this.fitText(card.tagline, 880, 54, '#ffffff', 700);
+    // The stores line sits in a pill with the logo ring's gradient as its rim.
+    ctx.font = `700 46px ${FONT}`;
+    const tw = Math.min(800, ctx.measureText(card.stores).width + 100);
+    const grad = ctx.createLinearGradient(CX - tw / 2, 0, CX + tw / 2, 0);
+    grad.addColorStop(0, '#ff4fd8');
+    grad.addColorStop(0.5, '#8b5cff');
+    grad.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = 'rgba(16,14,34,0.95)';
+    roundRect(ctx, CX - tw / 2, 1010, tw, 104, 52);
+    ctx.fill();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    this.fitText(card.stores, 1078, 46, '#ffffff', 700, 700);
+    this.fitText(card.search, 1210, 40, 'rgba(255,255,255,0.72)', 600);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Centered text that shrinks to fit within maxW (default 800). */
+  private fitText(s: string, y: number, size: number, color: string, weight: number, maxW = 800): void {
+    const ctx = this.ctx;
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    const w = ctx.measureText(s).width;
+    const fitted = w > maxW ? Math.floor((size * maxW) / w) : size;
+    this.text(s, CX, y, `${weight} ${fitted}px ${FONT}`, color);
   }
 
   private makeBackground(race: boolean): HTMLCanvasElement {
@@ -197,11 +245,11 @@ export class Renderer {
   }
 
   /** The ORBIT ARENA wordmark, letter-spaced, magenta to blue like the logo ring. */
-  private drawMark(y: number): void {
+  private drawMark(y: number, scale = 1): void {
     const ctx = this.ctx;
     const text = 'ORBIT ARENA';
-    ctx.font = `600 34px ${FONT}`;
-    const spacing = 9;
+    ctx.font = `600 ${34 * scale}px ${FONT}`;
+    const spacing = 9 * scale;
     let width = 0;
     const widths = [...text].map((ch) => ctx.measureText(ch).width);
     for (const w of widths) width += w + spacing;
