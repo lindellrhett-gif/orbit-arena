@@ -8,6 +8,7 @@ import {
 } from '../sim/sim';
 import { paddleEnds, ringEdgeAngles, type Ring } from '../sim/physics';
 import { flagSprite } from './flags';
+import { placeLabels, type LabelBox } from './labels';
 import { CLASSIC, type Look } from './looks';
 
 export const FONT = '"Saira Semi Condensed", "Bahnschrift", "Barlow", system-ui, sans-serif';
@@ -22,19 +23,17 @@ export type View = {
   showResult: boolean;
   /** Real time in seconds, for hue cycling. */
   time: number;
-  /** Small mark in the corner for exported videos (Phase 2) and screenshots. */
+  /** Small line along the bottom of free exported videos and pictures. */
   watermark?: string;
+  /** Closing card of free exported videos, telling viewers where to get the app. alpha fades it in (0 to 1). */
+  endCard?: EndCard;
 };
 
+export type EndCard = { alpha: number; tagline: string; stores: string; search: string };
+
 type LabelTag = { id: number; text: string; x: number; y: number; r: number; color: string };
-/** x, y, width, height. */
-type Rect = [number, number, number, number];
 /** Widest a name label may be before its font shrinks (canvas is 1080 wide). */
 const LABEL_MAX_W = 300;
-
-function overlaps(a: Rect, b: Rect): boolean {
-  return a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-}
 
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
@@ -46,8 +45,8 @@ export class Renderer {
   private band: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
   private trails = new Map<number, number[]>();
   private particles: Particle[] = [];
-  /** Which side of its ball each name label last sat on, so labels don't flip back and forth. */
-  private labelSides = new Map<number, 'below' | 'above'>();
+  /** Which spot near its ball each name label last took (see placeLabels), so labels don't flip back and forth. */
+  private labelSlots = new Map<number, number>();
   reducedMotion = false;
   /** Ball skin and trail effect (classic unless Skins & Trails is owned). */
   look: Look = CLASSIC;
@@ -71,7 +70,7 @@ export class Renderer {
 
   reset(): void {
     this.trails.clear();
-    this.labelSides.clear();
+    this.labelSlots.clear();
     this.particles = [];
   }
 
@@ -161,7 +160,51 @@ export class Renderer {
     const statusY = sim.spec.kind === 'race' ? 1858 : CY + R0 + 150;
     if (!view.hideContestants) this.text(sim.status(), CX, statusY, `600 40px ${FONT}`, 'rgba(255,255,255,0.78)');
     if (view.showResult && sim.result) this.drawPill(sim);
-    if (view.watermark) this.text(view.watermark, CX, H - 40, `600 28px ${FONT}`, 'rgba(255,255,255,0.55)');
+    // In a race the status line sits low (1858), so the watermark drops below it.
+    const markY = sim.spec.kind === 'race' ? H - 14 : H - 40;
+    if (view.watermark) this.text(view.watermark, CX, markY, `600 28px ${FONT}`, 'rgba(255,255,255,0.55)');
+    if (view.endCard && view.endCard.alpha > 0) this.drawEndCard(view.endCard);
+  }
+
+  /**
+   * Darkens the finished run and puts the app's name and where to get it in the middle of the frame. Everything
+   * stays in the middle 880 x 560 px (y 680 to 1220), clear of the captions and buttons that TikTok, Reels and
+   * Shorts lay on top.
+   */
+  private drawEndCard(card: EndCard): void {
+    const ctx = this.ctx;
+    const a = Math.min(1, Math.max(0, card.alpha));
+    ctx.globalAlpha = a * 0.86;
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a;
+    this.drawMark(760, 2.4);
+    this.fitText(card.tagline, 880, 54, '#ffffff', 700);
+    // The stores line sits in a pill with the logo ring's gradient as its rim.
+    ctx.font = `700 46px ${FONT}`;
+    const tw = Math.min(800, ctx.measureText(card.stores).width + 100);
+    const grad = ctx.createLinearGradient(CX - tw / 2, 0, CX + tw / 2, 0);
+    grad.addColorStop(0, '#ff4fd8');
+    grad.addColorStop(0.5, '#8b5cff');
+    grad.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = 'rgba(16,14,34,0.95)';
+    roundRect(ctx, CX - tw / 2, 1010, tw, 104, 52);
+    ctx.fill();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    this.fitText(card.stores, 1078, 46, '#ffffff', 700, 700);
+    this.fitText(card.search, 1210, 40, 'rgba(255,255,255,0.72)', 600);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Centered text that shrinks to fit within maxW (default 800). */
+  private fitText(s: string, y: number, size: number, color: string, weight: number, maxW = 800): void {
+    const ctx = this.ctx;
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    const w = ctx.measureText(s).width;
+    const fitted = w > maxW ? Math.floor((size * maxW) / w) : size;
+    this.text(s, CX, y, `${weight} ${fitted}px ${FONT}`, color);
   }
 
   private makeBackground(race: boolean): HTMLCanvasElement {
@@ -197,11 +240,11 @@ export class Renderer {
   }
 
   /** The ORBIT ARENA wordmark, letter-spaced, magenta to blue like the logo ring. */
-  private drawMark(y: number): void {
+  private drawMark(y: number, scale = 1): void {
     const ctx = this.ctx;
     const text = 'ORBIT ARENA';
-    ctx.font = `600 34px ${FONT}`;
-    const spacing = 9;
+    ctx.font = `600 ${34 * scale}px ${FONT}`;
+    const spacing = 9 * scale;
     let width = 0;
     const widths = [...text].map((ch) => ctx.measureText(ch).width);
     for (const w of widths) width += w + spacing;
@@ -424,18 +467,10 @@ export class Renderer {
     if (tags.length) this.drawLabels(tags, sim.spec.kind === 'race' ? 22 : 26);
   }
 
-  /**
-   * Name labels, drawn after every ball so no ball covers one. A label sits under its ball unless that spot overlaps a
-   * label already placed, then it moves above the ball. It keeps its side until that side is blocked, and only comes
-   * back under once there is a margin of room, so two balls hovering at the edge don't make labels flicker. Long names
-   * get a smaller font, and labels stay inside the frame.
-   */
+  /** Name labels, drawn after every ball so no ball covers one. Long names get a smaller font; placeLabels picks the spot. */
   private drawLabels(tags: LabelTag[], baseSize: number): void {
     const ctx = this.ctx;
-    const placed: Rect[] = [];
-    // Labels already under their balls go first, so a newcomer moves rather than bumping a label that was there.
-    const rank = (t: LabelTag) => (this.labelSides.get(t.id) === 'above' ? 1 : 0);
-    for (const t of tags.sort((a, b) => rank(a) - rank(b) || a.id - b.id)) {
+    const boxes: (LabelBox & { tag: LabelTag })[] = tags.map((t) => {
       let size = baseSize;
       ctx.font = `700 ${size}px ${FONT}`;
       let w = ctx.measureText(t.text).width;
@@ -444,22 +479,12 @@ export class Renderer {
         ctx.font = `700 ${size}px ${FONT}`;
         w = ctx.measureText(t.text).width;
       }
-      const x = Math.min(W - w / 2 - 8, Math.max(w / 2 + 8, t.x));
-      const below = t.y + t.r + size + 2;
-      const above = t.y - t.r - 10;
-      const rectAt = (y: number, pad: number): Rect => [x - w / 2 - pad, y - size * 0.82 - pad, w + pad * 2, size * 1.02 + pad * 2];
-      const inFrame = (y: number) => y - size >= 4 && y <= H - 8;
-      const free = (y: number, pad: number) => inFrame(y) && !placed.some((p) => overlaps(p, rectAt(y, pad)));
-      let side = this.labelSides.get(t.id) ?? 'below';
-      if (side === 'below') {
-        if (!free(below, 0) && free(above, 0)) side = 'above';
-      } else if (free(below, 12) || (!free(above, 0) && free(below, 0))) {
-        side = 'below';
-      }
-      this.labelSides.set(t.id, side);
-      const y = Math.min(H - 8, Math.max(size + 4, side === 'below' ? below : above));
-      placed.push(rectAt(y, 3));
-      this.label(t.text, x, y, size, t.color);
+      return { id: t.id, x: t.x, y: t.y, r: t.r, w, size, tag: t };
+    });
+    const byId = new Map(boxes.map((b) => [b.id, b]));
+    for (const p of placeLabels(boxes, this.labelSlots, W, H)) {
+      const b = byId.get(p.id)!;
+      this.label(b.tag.text, p.x, p.y, b.size, b.tag.color);
     }
   }
 

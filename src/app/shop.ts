@@ -24,7 +24,7 @@ export type Product = { id: ProductId; name: string; blurb: string; unlocks: Unl
 
 export const PRODUCTS: Product[] = [
   { id: 'everything', name: 'Everything', blurb: 'All four extras below in one purchase.', unlocks: ['hd', 'skins', 'melodies', 'slots'] },
-  { id: 'hd', name: 'HD Export', blurb: 'Save videos in full 1080p with no watermark.', unlocks: ['hd'] },
+  { id: 'hd', name: 'HD Export', blurb: 'Save videos in full 1080p with no watermark or end card.', unlocks: ['hd'] },
   { id: 'skins', name: 'Skins & Trails', blurb: 'New ball styles and trail effects for every sim.', unlocks: ['skins'] },
   { id: 'melodies', name: 'Melody Pack', blurb: '8 more public-domain classics for your own sims.', unlocks: ['melodies'] },
   { id: 'slots', name: 'Unlimited Slots', blurb: 'Save up to 200 of your own sims instead of 5.', unlocks: ['slots'] },
