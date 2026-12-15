@@ -5,16 +5,16 @@ Paste each block as is. Character counts are shown next to each limit.
 
 ## App Store
 
-**Name** (29 of 30)
+**Name** (29 of 30; from 0.3.8)
 
 ```
-Orbit Arena: Simulação Física
+Orbit Arena: Bolinhas de Gude
 ```
 
-**Subtitle** (28 of 30)
+**Subtitle** (25 of 30; from 0.3.8)
 
 ```
-Corridas de bolinhas de gude
+Corrida, fuga e bandeiras
 ```
 
 **Promotional text** (147 of 170)
@@ -23,10 +23,10 @@ Corridas de bolinhas de gude
 Simulações de física satisfatórias para jogar. Escolha uma cor, um país ou uma bolinha, assista à partida, e cada quique toca uma melodia clássica.
 ```
 
-**Keywords** (99 of 100)
+**Keywords** (93 of 100; from 0.3.8)
 
 ```
-satisfatório,asmr,quicar,escapar,anel,batalha,bandeira,países,gravidade,relaxante,melodia,adivinhar
+satisfatório,asmr,bola,quicar,escapar,anel,batalha,países,física,simulação,adivinhar,vencedor
 ```
 
 **Description** (1220 of 4000)
@@ -50,16 +50,16 @@ O texto do jogo está em inglês.
 
 ## Google Play
 
-**App name** (29 of 30)
+**App name** (29 of 30; from 0.3.8)
 
 ```
-Orbit Arena: Simulação Física
+Orbit Arena: Bolinhas de Gude
 ```
 
-**Short description** (79 of 80)
+**Short description** (77 of 80; from 0.3.8)
 
 ```
-Corridas de bolas e bolinhas. Escolha o vencedor; cada quique toca uma melodia.
+Corrida de bolinhas, fuga da bola e batalha de bandeiras. Escolha o vencedor!
 ```
 
 **Full description** (1220 of 4000)

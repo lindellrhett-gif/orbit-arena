@@ -38,8 +38,8 @@ The first in-app purchases have to be submitted together with an app version: on
 
 | Field | Value |
 |---|---|
-| Name | Orbit Arena: Physics Sims (from 0.3.1; 0.3.0 shipped as "Orbit Arena". Another iOS game named "Orbit Arena" came out 2026-04-10, so the store name adds what the app is. The home-screen name stays "Orbit Arena".) |
-| Subtitle | Satisfying ball & marble races (from 2026-11-30; was "Pick the winner. Watch it go.", which has no words people search for. Search reads the name, subtitle and keywords together, so none of their words repeat.) |
+| Name | Orbit Arena: Marble Race (from 0.3.8; 0.3.1 to 0.3.7 were "Orbit Arena: Physics Sims", which ranked only for physics searches and showed up beside school physics apps. Every top-10 app for "marble race" has the phrase in its name. Before that, 0.3.0 shipped as "Orbit Arena". Another iOS game named "Orbit Arena" came out 2026-04-10, so the store name adds what the app is. The home-screen name stays "Orbit Arena".) |
+| Subtitle | Ball Escape & Flag Battles (from 0.3.8; 2026-11-30 to 0.3.7 it was "Satisfying ball & marble races", and before that "Pick the winner. Watch it go.", which has no words people search for. Search reads the name, subtitle and keywords together, so none of their words repeat.) |
 | Primary category | Games → Casual |
 | Secondary category | Entertainment |
 | Age rating | 4+ (answer None to everything, including Simulated Gambling: points are a score, nothing is wagered) |
@@ -58,13 +58,24 @@ The first in-app purchases have to be submitted together with an app version: on
 Satisfying physics sims you can play. Pick a color, a country or a marble, watch the run, and every bounce plays a
 classic melody.
 
-**Keywords** (99 of 100; from 2026-11-30)
+**Keywords** (96 of 100; from 0.3.8)
 
-oddly,asmr,bouncing,escape,ring,color,battle,flag,countries,gravity,relaxing,melody,simulator,guess
+oddly,satisfying,asmr,bouncing,ring,country,color,physics,simulator,guess,winner,run,melody,sims
 
-No spaces after commas, and no words already in the name (orbit, arena, physics, sims) or subtitle (satisfying,
-ball, marble, races): Apple combines them, so "oddly" + "satisfying" matches "oddly satisfying". Plurals and
-singulars are mostly matched for you.
+No spaces after commas, and no words already in the name (orbit, arena, marble, race) or subtitle (ball, escape,
+flag, battles): Apple combines them, so "marble" + "run" matches "marble run" and "country" + "marble" + "race"
+matches "country marble race". Plurals and singulars are mostly matched for you. What the set targets: marble race,
+ball escape, flag battle, country marble race, marble run, satisfying ball, oddly satisfying, bouncing ball, physics
+simulator, who will win. Research and ranks behind it (2026-12-15): the "Orbit Arena store keywords and
+competitors" doc.
+
+**English (UK) page** (from 0.3.8): add English (U.K.) in the version's language menu with the same name, subtitle,
+description and promotional text as English (U.S.), and this keyword set (99 of 100):
+
+racing,countryball,flags,video,maker,creator,relaxing,stream,daily,challenge,streak,hypnotic,fidget
+
+The UK store reads it first, and Mexico, Brazil, Germany and Korea read it as their second language, so it is 100
+more English keyword characters there. Keep it free of words in the US set; a word in both is wasted.
 
 **Description**
 

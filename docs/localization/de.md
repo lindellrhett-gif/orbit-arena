@@ -5,16 +5,16 @@ Paste each block as is. Character counts are shown next to each limit.
 
 ## App Store
 
-**Name** (29 of 30)
+**Name** (25 of 30; from 0.3.8)
 
 ```
-Orbit Arena: Physik-Simulator
+Orbit Arena: Murmelrennen
 ```
 
-**Subtitle** (29 of 30)
+**Subtitle** (28 of 30; from 0.3.8)
 
 ```
-Murmelrennen und Kugel-Duelle
+Kugel-Flucht & Flaggen-Kampf
 ```
 
 **Promotional text** (154 of 170)
@@ -23,10 +23,10 @@ Murmelrennen und Kugel-Duelle
 Befriedigende Physik-Simulationen zum Mitspielen. Wähle eine Farbe, ein Land oder eine Murmel, schau zu, und jeder Abprall spielt eine klassische Melodie.
 ```
 
-**Keywords** (96 of 100)
+**Keywords** (95 of 100; from 0.3.8)
 
 ```
-asmr,murmelbahn,abprallen,flucht,farbe,kampf,flagge,länder,schwerkraft,entspannend,melodie,raten
+asmr,murmelbahn,kugelbahn,abprallen,ring,farbe,länder,physik,simulator,entspannend,raten,sieger
 ```
 
 **Description** (1174 of 4000)
@@ -50,16 +50,16 @@ Der Text im Spiel ist auf Englisch.
 
 ## Google Play
 
-**App name** (29 of 30)
+**App name** (25 of 30; from 0.3.8)
 
 ```
-Orbit Arena: Physik-Simulator
+Orbit Arena: Murmelrennen
 ```
 
-**Short description** (79 of 80)
+**Short description** (80 of 80; from 0.3.8)
 
 ```
-Murmelrennen und Kugel-Duelle. Tippe auf den Sieger; jeder Abprall ist ein Ton.
+Murmelrennen, Kugel-Flucht und Flaggen-Kampf. Tippe auf den Sieger und schau zu.
 ```
 
 **Full description** (1174 of 4000)

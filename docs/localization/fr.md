@@ -5,16 +5,16 @@ Paste each block as is. Character counts are shown next to each limit.
 
 ## App Store
 
-**Name** (27 of 30)
+**Name** (30 of 30; from 0.3.8)
 
 ```
-Orbit Arena : Simu physique
+Orbit Arena : Course de billes
 ```
 
-**Subtitle** (30 of 30)
+**Subtitle** (28 of 30; from 0.3.8)
 
 ```
-Courses de balles et de billes
+Évasion de balle et drapeaux
 ```
 
 **Promotional text** (159 of 170)
@@ -23,10 +23,10 @@ Courses de balles et de billes
 Des simulations physiques satisfaisantes, à jouer. Choisissez une couleur, un pays ou une bille, regardez la partie : chaque rebond joue une mélodie classique.
 ```
 
-**Keywords** (94 of 100)
+**Keywords** (98 of 100; from 0.3.8)
 
 ```
-satisfaisant,asmr,rebond,évasion,anneau,bataille,drapeau,pays,gravité,relaxant,mélodie,deviner
+satisfaisant,asmr,rebond,anneau,bataille,pays,physique,simulateur,relaxant,mélodie,deviner,gagnant
 ```
 
 **Description** (1278 of 4000)
@@ -50,16 +50,16 @@ Le texte du jeu est en anglais.
 
 ## Google Play
 
-**App name** (27 of 30)
+**App name** (30 of 30; from 0.3.8)
 
 ```
-Orbit Arena : Simu physique
+Orbit Arena : Course de billes
 ```
 
-**Short description** (80 of 80)
+**Short description** (80 of 80; from 0.3.8)
 
 ```
-Courses de balles et de billes. Devinez le gagnant ; chaque rebond fait musique.
+Course de billes, évasion de balle et bataille de drapeaux. Devinez le gagnant !
 ```
 
 **Full description** (1278 of 4000)

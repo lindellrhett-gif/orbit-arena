@@ -13,7 +13,7 @@ All apps → Create app:
 
 | Field | Value |
 |---|---|
-| App name | Orbit Arena: Physics Sims (30 max; same as the App Store, see `APP_STORE.md` for why) |
+| App name | Orbit Arena: Marble Race (30 max; from 0.3.8, same as the App Store, see `APP_STORE.md` for why) |
 | Default language | English (United States) – en-US |
 | App or game | Game |
 | Free or paid | Free (can't be changed to paid later; extras are in-app products) |
@@ -23,27 +23,52 @@ Package name is fixed by the first upload: `com.rhettlindell.orbitarena` (same a
 
 ## Store listing (Grow → Store presence → Main store listing)
 
-**Short description** (80 max)
+**Short description** (80 max; from 0.3.8, 76 used)
 
-Satisfying ball & marble races. Pick the winner; every bounce plays a melody.
+Marble race, ball escape & flag battles. Pick the winner, watch it play out.
 
-**Full description** (4000 max)
+**Full description** (4000 max; from 0.3.8)
 
-Guess the winner, then watch it play out.
+Play has no keyword field: it ranks on the name, the short description and how often a phrase appears here. This
+version repeats the search phrases (marble race 5x, ball escape 4x, flag battle 3x, country 7x, satisfying 5x) in
+plain sentences. Don't stuff them further; Google penalizes repetition that reads unnaturally.
 
-Orbit Arena turns satisfying physics sims into a game. Before each run, pick the color, country or marble you think
-wins, or guess over or under. Then watch: balls escape spinning rings, battle to stay inside, race down zig-zag
-ramps, circle a black hole, multiply and smash blocks. Every bounce plays the next note of a public-domain melody.
+```
+Marble race, ball escape and flag battle sims in one app. Guess the winner, then watch it play out.
 
+Orbit Arena turns satisfying physics sims into a quick guessing game. Before each run, pick the color, country or marble you think wins, or guess over or under. Then watch the marbles race, the balls bounce and the country flags battle it out. Every bounce plays the next note of a public-domain melody, so each run sounds as satisfying as it looks.
+
+SEVEN KINDS OF SATISFYING SIMS
+• Marble race: marbles race down zig-zag ramps. Pick the marble or country that crosses the line first.
+• Ball escape: balls bounce inside spinning rings until they find the gap and escape. Guess how long it takes.
+• Flag battle: country balls battle to stay inside the arena. Back your country and watch it fight to the end.
+• Color battle: the same battle with colors instead of flags.
+• Black hole survival: marbles circle a black hole. Pick the one that survives the pull.
+• Grow: a ball grows bigger with every bounce. Guess how long the run lasts.
+• Multiply and block smash: one ball becomes hundreds, and balls smash through blocks.
+
+PLAY EVERY DAY
 • Three new daily sims every day, the same for everyone
 • Streaks and points (just a score: nothing to buy, nothing to bet)
-• Build your own sim: pick the kind, colors or countries, rings, gaps, spin, gravity and melody
-• Save a video of any run and share it anywhere
-• Share links replay the exact same run for your friends
-• Works offline, no account, no ads, no tracking
+• An endless feed of marble races, ball escapes and flag battles between the dailies
 
-Optional extras, one-time purchases: HD export without the watermark, ball skins and trail effects, a pack of more
-classic melodies, and up to 200 saved sims. They never change picks or points.
+BUILD YOUR OWN MARBLE RACE
+• Pick the kind of sim, the colors or countries, the rings, gaps, spin, gravity and melody
+• Run a country marble race with the flags you choose, or a ball escape with up to 8 rings
+• Save your favorites and replay them any time
+
+MAKE SATISFYING VIDEOS
+• Save a video of any run and share it anywhere
+• Share links replay the exact same run for your friends, bounce for bounce
+• Oddly satisfying, ASMR-style sound: every bounce is a note
+
+SIMPLE AND SAFE
+• Works offline
+• No account, no ads, no tracking, no personal data collected
+• A relaxing physics game for all ages
+
+Optional extras, one-time purchases: HD export without the watermark, ball skins and trail effects, a pack of more classic melodies, and up to 200 saved sims. They never change picks or points.
+```
 
 | Asset | File | Rule |
 |---|---|---|
@@ -51,7 +76,7 @@ classic melodies, and up to 200 saved sims. They never change picks or points.
 | Feature graphic | `screens/play/feature.png` | 1024x500 |
 | Phone screenshots | `screens/play/phone/*.png` | 2-8, 1080x1920 (9:16) |
 
-Category: **Game → Casual**. Tags: Casual, Simulation, Music. Contact email: rhett@bluestemsoftware.com. Website:
+Category: **Game → Casual**. Tags: Casual, Simulation, Racing (Racing replaced Music in 0.3.8: the big marble-race apps use it). Contact email: rhett@bluestemsoftware.com. Website:
 https://lindellrhett-gif.github.io/orbit-arena/
 
 ## App content (Policy → App content)
