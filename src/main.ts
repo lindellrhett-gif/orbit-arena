@@ -21,7 +21,7 @@ import { cleanCredit, specToYaml } from './app/submit';
 import { flagCss, preloadFlags } from './render/flags';
 import { CLASSIC, SKINS, TRAILS, cleanLook } from './render/looks';
 import { type EndCard, FONT, Renderer, type View } from './render/renderer';
-import { FPS, H, RaceSim, type Sim, W, createSim, dryRun } from './sim/sim';
+import { FPS, H, RaceSim, type Sim, W, createSim, dryRun, finishedRun } from './sim/sim';
 import { type Spec, defaultTitle, isContest, paramsToSpec, specToParams } from './sim/spec';
 
 const SHARE_BASE = 'https://lindellrhett-gif.github.io/orbit-arena/';
@@ -760,8 +760,10 @@ function wire(): void {
   el.buildBtn.innerHTML = ICON_BUILD;
   el.watch.addEventListener('click', () => { picked = null; start(); });
   el.skip.addEventListener('click', () => {
-    // Fast-forward to the result (headless), then show it.
-    while (!sim.result) sim.stepFrame();
+    // Fast-forward to the result, then show it. The feed already ran this exact sim to its result for the pick
+    // options (item.preview, the same spec and seed, so the same run), so use that run rather than simulating the
+    // rest of it again here, which can take a moment on older phones.
+    sim = finishedRun(sim, item.preview);
     renderer.reset();
     phase = 'result';
     sinceResult = 2;
