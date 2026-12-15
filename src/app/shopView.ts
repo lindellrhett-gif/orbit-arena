@@ -29,6 +29,12 @@ const VIEW = 2 * R0 + 140;
 const PREVIEW_SPEC = { kind: 'battle', seed: 11, melody: 'canon', colors: ['red', 'blue', 'yellow', 'green'], size: 1.5, gap_deg: 16 } as const;
 
 let busy: ProductId | 'restore' | null = null;
+/**
+ * Redraws the Extras screen that is open now, or null while it's closed. A purchase or restore can finish after the
+ * screen it started on was closed (or closed and opened again): it redraws whichever screen is current, never the old
+ * one, which would put a stale copy (with a stopped preview and old buttons) over the open screen.
+ */
+let redrawOpen: (() => void) | null = null;
 
 export function openShop(root: HTMLElement, focus: ProductId | null, hooks: ShopHooks, onClose: () => void): void {
   let preview: Look = cleanLook(store.settings.skin, store.settings.trail);
@@ -43,6 +49,7 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
   const close = (): void => {
     cancelAnimationFrame(raf);
     stopListening();
+    if (redrawOpen === render) redrawOpen = null;
     onClose();
   };
 
@@ -52,7 +59,7 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     render();
     const status = await buy(id);
     busy = null;
-    render();
+    redrawOpen?.();
     if (status === 'bought') hooks.toast(`${name} unlocked. Thank you!`, 2600);
     else if (status === 'pending') hooks.toast('Waiting for approval. It unlocks once the purchase is approved.', 3600);
     else if (status === 'failed') hooks.toast("The purchase didn't go through. You weren't charged.", 3200);
@@ -66,7 +73,7 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     render();
     const status = await restore();
     busy = null;
-    render();
+    redrawOpen?.();
     if (status === 'restored') {
       hooks.toast(shop.owned.size ? 'Purchases restored' : `No purchases to restore on this ${STORE.account}`, 2600);
     } else hooks.toast(`Couldn't reach ${STORE.name}. Try again in a moment.`, 3000);
@@ -262,6 +269,7 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     render();
   });
 
+  redrawOpen = render;
   render();
   startPreview();
   refreshShop();

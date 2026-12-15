@@ -88,7 +88,13 @@ export class OrbitSim extends Sim {
   }
 
   protected timeout(): void {
-    let best = this.balls.find((b) => b.live)!;
+    // Farthest from the hole survives. With nobody left (see BattleSim.timeout), the last one out wins.
+    let best = this.balls.find((b) => b.live);
+    if (!best) {
+      const w = this.eliminated[this.eliminated.length - 1] ?? 0;
+      this.finish(w, `${this.teams[w].name} WINS!`, [...this.eliminated]);
+      return;
+    }
     for (const b of this.balls) {
       if (b.live && dist2(b.x, b.y, CX, CY) > dist2(best.x, best.y, CX, CY)) best = b;
     }
