@@ -10,13 +10,15 @@ import dailySeeds from '../data/daily.json';
 export type FeedItem = {
   spec: Spec;
   title: string;
-  /** "DAILY 1/3", "SHARED SIM" or "" */
+  /** "DAILY 1/3", "SHARED SIM", "CHALLENGE" or "" */
   tag: string;
   dailyKey?: string;
   /** The dry run, so the result is known before playback (and pick options can be built). */
   preview: Sim;
   /** Now and then a random sim shows off an extra the player doesn't own: a skin and trail, or a Melody Pack tune. */
   sample?: { kind: 'skins'; skin: string; trail: string } | { kind: 'melodies' };
+  /** A friend's pick that came with a share link: kept hidden until the result, then compared with yours. */
+  challenge?: { key: string; label: string };
 };
 
 const DAILY = dailySeeds as Record<string, number[]>;
@@ -194,4 +196,37 @@ export function winningKey(sim: Sim): string | null {
 /** Points for a correct pick: more options, more points. Points are only a score; they can't be spent or bought. */
 export function pointsFor(sim: Sim): number {
   return isContest(sim.spec.kind) ? 10 * (sim.teams.length - 1) : 20;
+}
+
+// ---- Challenges ------------------------------------------------------------------------------------------------
+
+/** Share links carry the sharer's pick in this parameter, so whoever opens the link can try to beat it. */
+export const CHALLENGE_PARAM = 'p';
+
+/**
+ * The friend's pick from a share link, if it is one of this sim's options (anything else is ignored, so a link can
+ * never put arbitrary text on screen). `sim` is the finished dry run of the shared sim.
+ */
+export function challengeFrom(sim: Sim, raw: string | null): FeedItem['challenge'] {
+  if (!raw) return undefined;
+  const opt = pickOptions(sim).find((o) => o.key === raw);
+  return opt ? { key: opt.key, label: opt.label } : undefined;
+}
+
+/** A shared sim, with the sharer's pick when the link carries a valid one. */
+export function challengeItem(spec: Spec, raw: string | null): FeedItem {
+  const item = sharedItem(spec);
+  const challenge = challengeFrom(item.preview, raw);
+  return challenge ? { ...item, tag: 'CHALLENGE', challenge } : item;
+}
+
+/** The result line for a challenge: how your pick (null if you just watched) did against your friend's. */
+export function challengeLine(friend: { key: string; label: string }, mine: string | null, winner: string | null): string {
+  const friendRight = friend.key === winner;
+  if (mine === null) return `Your friend picked ${friend.label} and ${friendRight ? 'called it' : 'missed'}.`;
+  const meRight = mine === winner;
+  if (meRight && friendRight) return 'You both called it 🤝';
+  if (meRight) return `You beat your friend! They picked ${friend.label} 🏆`;
+  if (friendRight) return `Your friend called it with ${friend.label}. Rematch?`;
+  return `Neither of you called it. Your friend picked ${friend.label}.`;
 }

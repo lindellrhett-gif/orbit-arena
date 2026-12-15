@@ -120,6 +120,7 @@ a { color: var(--blue); }
 }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet h2 { margin: 0 0 10px; font-size: 22px; text-align: center; }
+.pick-note { margin: -4px 0 10px; text-align: center; color: var(--blue); font-weight: 600; }
 .sheet.typing { top: 8px; bottom: auto; }
 
 .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }

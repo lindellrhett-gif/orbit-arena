@@ -7,8 +7,8 @@ import { Synth } from './audio/synth';
 import { type BuildResult, openBuilder } from './app/builder';
 import { EXPORT_WIDTH, HD_EXPORT_WIDTH, VideoRecorder, deliverFile, fileExtension, recordingMime } from './app/export';
 import {
-  type FeedItem, dailyItems, dateKey, guessLine, pickOptions, pickPrompt, pointsFor, randomItem, sharedItem,
-  winningKey,
+  CHALLENGE_PARAM, type FeedItem, challengeItem, challengeLine, dailyItems, dateKey, guessLine, pickOptions, pickPrompt,
+  pointsFor, randomItem, winningKey,
 } from './app/feed';
 import { askForReview, hasWindowButtons, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
 import { ANDROID_APP_URL, type ProductId, has, initShop, onShopChange } from './app/shop';
@@ -42,7 +42,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const el = {
   stage: $('stage'), frame: $('frame'), frameBar: $('frame-bar'), canvas: $<HTMLCanvasElement>('canvas'),
   tag: $('tag'), skip: $('skip'),
-  pick: $('pick'), pickTitle: $('pick-title'), options: $('options'), watch: $('watch'),
+  pick: $('pick'), pickTitle: $('pick-title'), pickNote: $('pick-note'), options: $('options'), watch: $('watch'),
   result: $('result'), resultBig: $('result-big'), resultSub: $('result-sub'),
   replay: $('replay'), share: $('share'), next: $('next'), video: $('video'), remix: $('remix'), submit: $('submit'),
   submitSheet: $('submit-sheet'), credit: $<HTMLInputElement>('credit'), yaml: $('yaml'), copyYaml: $('copy-yaml'),
@@ -116,9 +116,10 @@ function markWindowed(): void {
 // ---- Feed --------------------------------------------------------------------------------------------------
 
 function buildQueue(): void {
-  const shared = paramsToSpec(new URLSearchParams(location.search));
+  const params = new URLSearchParams(location.search);
+  const shared = paramsToSpec(params);
   if (shared) {
-    queue.push(sharedItem(shared));
+    queue.push(challengeItem(shared, params.get(CHALLENGE_PARAM)));
     history.replaceState(null, '', location.pathname);
   }
   queueDate = dateKey();
@@ -207,6 +208,8 @@ function showPick(): void {
   phase = 'pick';
   el.skip.hidden = true;
   el.pickTitle.textContent = pickPrompt(item.preview);
+  // A challenge link: the friend's pick stays hidden until the result, so it can't be copied.
+  el.pickNote.hidden = !item.challenge;
   el.options.classList.toggle('two', !isContest(item.spec.kind));
   el.options.replaceChildren(
     ...pickOptions(item.preview).map((o) => {
@@ -317,6 +320,7 @@ function showCard(): void {
     el.resultBig.textContent = r.headline;
     el.resultSub.textContent = resultLine();
   }
+  if (item.challenge) el.resultSub.textContent = challengeLine(item.challenge, picked, key);
   updateScore();
   showDayDone();
   const s = item.sample;
@@ -391,14 +395,19 @@ function shareUrl(): string {
   return `${base}?${specToParams(item.spec).toString()}`;
 }
 
+/**
+ * Shares the sim. After a pick, the link carries it as a challenge: whoever opens it picks without seeing it, then
+ * finds out who called it. The text never gives away the result.
+ */
 async function share(): Promise<void> {
   const key = winningKey(sim);
-  const label = pickOptions(sim).find((o) => o.key === key)?.label;
   let text = isContest(item.spec.kind) ? 'Can you guess the winner? 👀' : 'Over or under? Guess before you watch 👀';
-  if (picked && picked === key && label) {
-    text = isContest(item.spec.kind) ? `I called it: ${label} won 🔥 Can you?` : `I called it: ${label} 🔥 Can you?`;
+  let url = shareUrl();
+  if (picked) {
+    text = picked === key ? 'I called this one 🔥 Can you beat me?' : 'This one got me. Can you call it? 👀';
+    url += `&${CHALLENGE_PARAM}=${encodeURIComponent(picked)}`;
   }
-  const res = await shareLink(text, shareUrl());
+  const res = await shareLink(text, url);
   if (res === 'copied') toast('Link copied');
   else if (res === 'failed') toast('Could not share');
 }
