@@ -102,8 +102,12 @@ export function dailyItems(date: string): FeedItem[] {
   });
 }
 
-/** Random sims for the endless feed. The UI layer may use Math.random; the sim itself never does. */
-export function randomItem(previousKind?: Spec['kind'], withPack = false): FeedItem {
+/**
+ * A random sim for the endless feed: a random kind and spec, and a seed whose run fits the kind's time window. Also
+ * returns that run. This is the slow part (up to three seed searches of 600 ms each), which is why the app runs it in
+ * a worker (src/app/background.ts). The UI layer may use Math.random; the sim itself never does.
+ */
+export function randomSearch(previousKind?: Spec['kind'], withPack = false): { spec: Spec; sim: Sim } {
   const rng = makeRng(Math.floor(Math.random() * 2 ** 31));
   const kinds: Spec['kind'][] = ['escape', 'escape', 'battle', 'battle', 'race', 'orbit', 'grow', 'multiply', 'blocks'];
   let kind = rng.pick(kinds);
@@ -117,8 +121,13 @@ export function randomItem(previousKind?: Spec['kind'], withPack = false): FeedI
     base = randomSpec(rng, kind, new Date().getMonth(), withPack, true);
     found = pickSeedWithin({ ...base, seed: 0 }, rng.int(1_000_000), 600);
   }
-  const spec: Spec = { ...base, seed: found.seed };
-  return { spec, title: defaultTitle(spec), tag: '', preview: found.sim };
+  return { spec: { ...base, seed: found.seed }, sim: found.sim };
+}
+
+/** Random sims for the endless feed, found right here (see randomSearch). */
+export function randomItem(previousKind?: Spec['kind'], withPack = false): FeedItem {
+  const { spec, sim } = randomSearch(previousKind, withPack);
+  return { spec, title: defaultTitle(spec), tag: '', preview: sim };
 }
 
 export function sharedItem(spec: Spec, tag = 'SHARED SIM'): FeedItem {

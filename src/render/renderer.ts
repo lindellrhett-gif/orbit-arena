@@ -68,6 +68,17 @@ export class Renderer {
     this.bg = null;
   }
 
+  /**
+   * Shows another renderer's finished frame, scaled to this canvas: one image copy instead of drawing the whole scene
+   * again. Used while a video export draws the same frame on its own canvas.
+   */
+  copyFrom(source: HTMLCanvasElement): void {
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(source, 0, 0, this.canvas.width, this.canvas.height);
+  }
+
   reset(): void {
     this.trails.clear();
     this.labelSlots.clear();
