@@ -4,6 +4,7 @@ import './style.css';
 
 import { MELODIES } from './audio/melodies';
 import { Synth } from './audio/synth';
+import { findFitting, findRandom } from './app/background';
 import { type BuildResult, openBuilder } from './app/builder';
 import { EXPORT_WIDTH, HD_EXPORT_WIDTH, VideoRecorder, deliverFile, fileExtension, recordingMime } from './app/export';
 import {
@@ -20,7 +21,6 @@ import { cleanCredit, specToYaml } from './app/submit';
 import { flagCss, preloadFlags } from './render/flags';
 import { CLASSIC, SKINS, TRAILS, cleanLook } from './render/looks';
 import { type EndCard, FONT, Renderer, type View } from './render/renderer';
-import { pickSeedWithin } from './sim/seeds';
 import { FPS, H, RaceSim, type Sim, W, createSim, dryRun } from './sim/sim';
 import { type Spec, defaultTitle, isContest, paramsToSpec, specToParams } from './sim/spec';
 
@@ -166,12 +166,27 @@ function withSample(next: FeedItem): FeedItem {
   return { ...next, spec: { ...next.spec, melody: any(pack) }, tag: 'MELODY PACK', sample: { kind } };
 }
 
+/** A random sim is being prepared in the background. */
+let preparing = false;
+
 function nextItem(): FeedItem {
   catchUpDay();
   const next = withSample(queue.shift() ?? randomItem(lastKind, has('melodies')));
-  if (queue.length === 0) {
-    // Prepare the following sim while this one plays, so Next is instant.
-    setTimeout(() => { if (queue.length === 0) queue.push(randomItem(next.spec.kind, has('melodies'))); }, 400);
+  if (queue.length === 0 && !preparing) {
+    // Prepare the following sim while this one plays, so Next is instant. The search runs in a worker where it can
+    // (see app/background.ts), so the screen doesn't freeze meanwhile.
+    preparing = true;
+    setTimeout(() => {
+      findRandom(next.spec.kind, has('melodies')).then(
+        (ready) => {
+          preparing = false;
+          // Tapping Next before it was ready made a sim on the spot; this one then waits in the queue for the
+          // following tap. Only something queued meanwhile (a new day's dailies) takes its place.
+          if (queue.length === 0) queue.push(ready);
+        },
+        () => (preparing = false),
+      );
+    }, 400);
   }
   return next;
 }
@@ -522,16 +537,21 @@ function showShop(focus: ProductId | null = null): void {
   });
 }
 
+/** Counts Play taps in the sandbox, so only the latest one's sim loads. */
+let builds = 0;
+
 function playBuilt({ spec, fit }: BuildResult): void {
   setPanel(el.builder, false);
   toast('Setting up your sim…');
-  // Let the toast paint before the (blocking) seed search.
-  setTimeout(() => {
+  const build = ++builds;
+  // Let the toast paint before the seed search (in a worker where possible, see app/background.ts).
+  setTimeout(async () => {
     const start = Math.floor(Math.random() * 1_000_000);
     let preview: Sim;
     let seed = start;
     if (fit) {
-      const found = pickSeedWithin(spec, start, 1200);
+      const found = await findFitting(spec, start, 1200);
+      if (build !== builds) return;
       seed = found.seed;
       preview = found.sim;
       if (!found.fits) toast('No run fit the time window with these settings, so here is the closest one', 3000);
