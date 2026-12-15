@@ -24,100 +24,103 @@
           <span>ORBIT ARENA</span>
         </div>
         <div class="score" aria-live="polite">
-          <span class="chip" id="points" title="Points">★ 0</span>
-          <span class="chip" id="streak" title="Streak">🔥 0</span>
+          <span class="chip" id="points" title="Points" data-i18n-title="a.points">★ 0</span>
+          <span class="chip" id="streak" title="Streak" data-i18n-title="a.streak">🔥 0</span>
         </div>
-        <button class="icon" id="build-btn" aria-label="Build your own sim" title="Build your own"></button>
+        <button class="icon" id="build-btn" aria-label="Build your own sim" title="Build your own" data-i18n-aria-label="a.build" data-i18n-title="b.title"></button>
         <button class="icon" id="sound" aria-label="Sound on"></button>
-        <button class="icon" id="menu-btn" aria-label="Menu" aria-controls="drawer" aria-expanded="false"></button>
+        <button class="icon" id="menu-btn" aria-label="Menu" data-i18n-aria-label="a.menu" aria-controls="drawer" aria-expanded="false"></button>
       </header>
 
       <main class="stage" id="stage">
         <div class="frame-bar" id="frame-bar">
           <div class="tag" id="tag" hidden></div>
-          <button class="skip" id="skip" hidden>Skip ⏭</button>
+          <button class="skip" id="skip" hidden data-i18n="btn.skip">Skip ⏭</button>
         </div>
         <div class="frame" id="frame">
-          <canvas id="canvas" aria-label="Physics simulation"></canvas>
+          <canvas id="canvas" aria-label="Physics simulation" data-i18n-aria-label="a.arena"></canvas>
 
           <section class="sheet" id="pick" hidden>
             <h2 id="pick-title">Pick a color</h2>
+            <p class="small pick-note" id="pick-note" hidden data-i18n="p.friend">Your friend made their pick. Can you beat them?</p>
             <div class="options" id="options"></div>
-            <button class="link" id="watch">Just watch</button>
+            <button class="link" id="watch" data-i18n="p.watch">Just watch</button>
           </section>
 
           <section class="sheet result" id="result" hidden>
             <p class="big" id="result-big"></p>
             <p class="sub" id="result-sub"></p>
             <div class="actions">
-              <button class="btn ghost" id="replay">↺ Replay</button>
-              <button class="btn ghost" id="share">Share</button>
-              <button class="btn primary" id="next">Next ▶</button>
+              <button class="btn ghost" id="replay" data-i18n="btn.replay">↺ Replay</button>
+              <button class="btn ghost" id="share" data-i18n="btn.share">Share</button>
+              <button class="btn primary" id="next" data-i18n="btn.next">Next ▶</button>
             </div>
             <div class="actions-2">
-              <button class="mini" id="video">🎬 Save video</button>
-              <button class="mini" id="remix">✎ Remix</button>
-              <button class="mini" id="submit">📮 Submit</button>
+              <button class="mini" id="video" data-i18n="btn.video">🎬 Save video</button>
+              <button class="mini" id="remix" data-i18n="btn.remix">✎ Remix</button>
+              <button class="mini" id="submit" data-i18n="btn.submit">📮 Submit</button>
             </div>
+            <button class="day-done" id="share-day" hidden></button>
             <button class="link upsell" id="upsell" hidden></button>
           </section>
 
           <section class="sheet" id="submit-sheet" hidden>
-            <h2>Submit to Orbit Arena</h2>
+            <h2 data-i18n="sub.title">Submit to Orbit Arena</h2>
             <p class="small">
-              The best viewer sims get posted on the channel with credit. Copy your sim and post it as a comment on any
-              Orbit Arena video, or send it in a DM. Nothing is sent from the app. By posting it, you're OK with Orbit
-              Arena featuring it (<a href="terms.html">terms</a>).
+              <span data-i18n="sub.intro">The best viewer sims get posted on the channel with credit. Copy your sim and
+              post it as a comment on any Orbit Arena video, or send it in a DM. Nothing is sent from the app. By posting
+              it, you're OK with Orbit Arena featuring it</span> (<a href="terms.html" data-i18n="m.terms">terms</a>).
             </p>
-            <label class="field">Credit me as (optional, use a nickname)
-              <input id="credit" maxlength="24" autocomplete="off" placeholder="nickname or @handle" />
+            <label class="field"><span data-i18n="sub.credit">Credit me as (optional, use a nickname)</span>
+              <input id="credit" maxlength="24" autocomplete="off" placeholder="nickname or @handle" data-i18n-placeholder="sub.placeholder" />
             </label>
             <pre class="yaml" id="yaml"></pre>
             <div class="actions two">
-              <button class="btn ghost" id="copy-yaml">Copy spec</button>
-              <button class="btn primary" id="share-sim">Share link</button>
+              <button class="btn ghost" id="copy-yaml" data-i18n="sub.copy">Copy spec</button>
+              <button class="btn primary" id="share-sim" data-i18n="sub.share">Share link</button>
             </div>
-            <button class="link" id="submit-close">Done</button>
+            <button class="link" id="submit-close" data-i18n="sub.done">Done</button>
           </section>
 
           <div class="rec" id="rec" hidden>
             <span class="rec-dot"></span><span id="rec-time">REC 0.0 s</span>
-            <button class="mini" id="rec-cancel">Cancel</button>
+            <button class="mini" id="rec-cancel" data-i18n="btn.cancel">Cancel</button>
           </div>
         </div>
       </main>
 
-      <aside class="drawer" id="drawer" aria-label="Menu">
-        <button class="icon close" id="menu-close" aria-label="Close menu">✕</button>
-        <h3>Extras</h3>
-        <p class="small" id="extras-note">HD video, skins and trails, more melodies, unlimited slots.</p>
-        <button class="btn primary wide" id="extras-btn">✨ See extras</button>
-        <h3>Your picks</h3>
+      <aside class="drawer" id="drawer" aria-label="Menu" data-i18n-aria-label="a.menu">
+        <button class="icon close" id="menu-close" aria-label="Close menu" data-i18n-aria-label="a.closeMenu">✕</button>
+        <h3 data-i18n="m.extras">Extras</h3>
+        <p class="small" id="extras-note" data-i18n="m.extrasNote">HD video, skins and trails, more melodies, unlimited slots.</p>
+        <button class="btn primary wide" id="extras-btn" data-i18n="m.seeExtras">✨ See extras</button>
+        <h3 data-i18n="m.picks">Your picks</h3>
         <div class="stats" id="stats"></div>
-        <h3>Daily challenge</h3>
+        <h3 data-i18n="m.daily">Daily challenge</h3>
         <div id="daily"></div>
-        <h3>Settings</h3>
-        <label class="toggle"><input type="checkbox" id="opt-sound" /> Sound</label>
-        <label class="toggle"><input type="checkbox" id="opt-motion" /> Reduced motion</label>
-        <h3>Follow Orbit Arena</h3>
+        <h3 data-i18n="m.settings">Settings</h3>
+        <label class="toggle"><input type="checkbox" id="opt-sound" /> <span data-i18n="m.sound">Sound</span></label>
+        <label class="toggle"><input type="checkbox" id="opt-motion" /> <span data-i18n="m.motion">Reduced motion</span></label>
+        <h3 data-i18n="m.follow">Follow Orbit Arena</h3>
         <div class="socials">
           <a href="https://www.youtube.com/@orbit_arena" target="_blank" rel="noopener">YouTube</a>
           <a href="https://www.tiktok.com/@orbit_arena" target="_blank" rel="noopener">TikTok</a>
           <a href="https://www.instagram.com/orbitarena_/" target="_blank" rel="noopener">Instagram</a>
         </div>
-        <h3>How it works</h3>
-        <p class="small">
+        <h3 data-i18n="m.how">How it works</h3>
+        <p class="small" data-i18n="m.howText">
           Pick who wins (or over/under) before each sim starts. Every sim runs live on your device, and a share link replays the exact
           same run for anyone who opens it. Points are just for fun: they can't be bought or spent.
         </p>
         <p class="small">
-          Every bounce plays the next note of a public-domain melody. Flags from flag-icons (MIT).
-          <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a> · <a href="licenses.html">Licenses</a>
+          <span data-i18n="m.melodies">Every bounce plays the next note of a public-domain melody. Flags from flag-icons (MIT).</span>
+          <a href="privacy.html" data-i18n="m.privacy">Privacy</a> · <a href="terms.html" data-i18n="m.terms">Terms</a> ·
+          <a href="support.html" data-i18n="m.support">Support</a> · <a href="licenses.html" data-i18n="m.licenses">Licenses</a>
         </p>
         <p class="small dim" id="version"></p>
       </aside>
-      <section class="panel" id="builder" hidden aria-label="Build your own"></section>
-      <section class="panel" id="shop" hidden aria-label="Extras"></section>
+      <section class="panel" id="builder" hidden aria-label="Build your own" data-i18n-aria-label="b.title"></section>
+      <section class="panel" id="shop" hidden aria-label="Extras" data-i18n-aria-label="x.title"></section>
       <div class="scrim" id="scrim" hidden></div>
       <div class="toast" id="toast" role="status" hidden></div>
     </div>

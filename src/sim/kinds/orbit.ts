@@ -5,6 +5,7 @@ import { CX, CY, R0, Sim, dist2 } from '../base';
 import { TAU, dcos, dsin } from '../dmath';
 import { type Ring, collideAllBalls, collideRing, makeBall } from '../physics';
 import type { Spec } from '../spec';
+import { t } from '../../i18n';
 
 export const HOLE_R = 46;
 const G0 = 7.5e7;
@@ -81,7 +82,7 @@ export class OrbitSim extends Sim {
         const alive = this.balls.filter((o) => o.live);
         if (alive.length === 1) {
           const w = alive[0].team;
-          this.finish(w, `${this.teams[w].name} WINS!`, [...this.eliminated, w]);
+          this.finish(w, t('h.wins', { name: this.teams[w].name }), [...this.eliminated, w]);
         }
       }
     }
@@ -92,11 +93,11 @@ export class OrbitSim extends Sim {
     for (const b of this.balls) {
       if (b.live && dist2(b.x, b.y, CX, CY) > dist2(best.x, best.y, CX, CY)) best = b;
     }
-    this.finish(best.team, `${this.teams[best.team].name} WINS!`, [...this.eliminated, best.team]);
+    this.finish(best.team, t('h.wins', { name: this.teams[best.team].name }), [...this.eliminated, best.team]);
   }
 
   status(): string {
     if (this.result) return `${this.result.seconds.toFixed(1)} s`;
-    return `${this.balls.filter((b) => b.live).length} LEFT · PULL x${this.pull.toFixed(1)}`;
+    return t('s.pull', { n: this.balls.filter((b) => b.live).length, p: this.pull.toFixed(1) });
   }
 }

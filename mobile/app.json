@@ -17,6 +17,7 @@
       },
       "infoPlist": {
         "UIStatusBarStyle": "UIStatusBarStyleLightContent",
+        "CFBundleLocalizations": ["en", "ja", "es", "pt-BR"],
         "NSPhotoLibraryAddUsageDescription": "Lets you save your Orbit Arena videos to Photos.",
         "UISupportedInterfaceOrientations~ipad": [
           "UIInterfaceOrientationPortrait",

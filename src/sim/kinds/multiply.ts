@@ -4,6 +4,7 @@ import { CX, CY, R0, Sim } from '../base';
 import { DEG, TAU, dcos, dsin, wrapAngle } from '../dmath';
 import { type Ball, type Ring, collideAllBalls, collideRing, holdEnergy, makeBall, rotateVelocity } from '../physics';
 import { COLORS, type Spec } from '../spec';
+import { t } from '../../i18n';
 
 const MULT_G = 1100;
 const PALETTE = Object.values(COLORS).filter((c) => c !== COLORS.white);
@@ -77,14 +78,14 @@ export class MultiplySim extends Sim {
     const id = this.balls.length;
     this.balls.push(makeBall(id, 0, x, y, s * dcos(a), s * dsin(a), this.r));
     this.events.push({ type: 'spawn', x, y });
-    if (this.balls.length >= this.spec.cap) this.finish(-1, `${this.balls.length} BALLS!`, [], { completed: true });
+    if (this.balls.length >= this.spec.cap) this.finish(-1, t('h.ballsDone', { n: this.balls.length }), [], { completed: true });
   }
 
   protected timeout(): void {
-    this.finish(-1, `${this.balls.length} BALLS`, [], { completed: false });
+    this.finish(-1, t('h.balls', { n: this.balls.length }), [], { completed: false });
   }
 
   status(): string {
-    return this.result ? `${this.result.seconds.toFixed(1)} s` : `BALLS ${this.balls.length}`;
+    return this.result ? `${this.result.seconds.toFixed(1)} s` : t('s.balls', { n: this.balls.length });
   }
 }
