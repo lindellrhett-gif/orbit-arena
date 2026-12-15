@@ -2,6 +2,7 @@ import { CX, CY, R0, Sim } from '../base';
 import { DEG, TAU, dcos, dsin, wrapAngle } from '../dmath';
 import { type Ball, type Ring, collideRing, holdEnergy, makeBall, rotateVelocity } from '../physics';
 import type { Spec } from '../spec';
+import { t } from '../../i18n';
 
 // escape: a ball inside 1-8 nested rotating rings with gaps; each ring shatters when the ball gets out.
 
@@ -62,7 +63,7 @@ export class EscapeSim extends Sim {
       this.events.push({ type: 'shatter', ring: this.current });
       this.current++;
       if (this.current >= this.rings.length) {
-        this.finish(-1, 'ESCAPED!', [], { escaped: true, completed: true });
+        this.finish(-1, t('h.escaped'), [], { escaped: true, completed: true });
       }
     }
   }
@@ -75,12 +76,12 @@ export class EscapeSim extends Sim {
   }
 
   protected timeout(): void {
-    this.finish(-1, 'TRAPPED!', [], { escaped: false, completed: false });
+    this.finish(-1, t('h.trapped'), [], { escaped: false, completed: false });
   }
 
   status(): string {
     const left = this.rings.length - this.current;
-    if (this.result) return `${this.bounces} BOUNCES · ${this.result.seconds.toFixed(1)} s`;
-    return this.rings.length > 1 ? `RINGS LEFT ${left} · BOUNCES ${this.bounces}` : `BOUNCES ${this.bounces}`;
+    if (this.result) return `${t('h.bounces', { n: this.bounces })} · ${this.result.seconds.toFixed(1)} s`;
+    return this.rings.length > 1 ? t('s.ringsLeft', { r: left, n: this.bounces }) : t('s.bounces', { n: this.bounces });
   }
 }

@@ -3,6 +3,7 @@
 // physics, picks or points, and a shared sim always plays in full for everyone. On the web the extras show as locked,
 // pointing to the apps.
 
+import { t } from '../i18n';
 import { bootOwned, isNative, nativePlatform, onNative, postNative, type FromNative } from './platform';
 
 export type Unlock = 'hd' | 'skins' | 'melodies' | 'slots';
@@ -17,17 +18,17 @@ export const ANDROID_APP_URL: string | null = 'https://play.google.com/store/app
 
 /** The store the app buys through, for the Extras screen's wording. */
 export const STORE = nativePlatform === 'android'
-  ? { by: 'Google Play', account: 'Google account', name: 'Google Play' }
-  : { by: 'Apple', account: 'Apple ID', name: 'the App Store' };
+  ? { by: t('x.storeGoogle'), account: t('x.accountGoogle'), name: t('x.storeGoogle') }
+  : { by: t('x.byApple'), account: t('x.accountApple'), name: t('x.storeApple') };
 
 export type Product = { id: ProductId; name: string; blurb: string; unlocks: Unlock[] };
 
 export const PRODUCTS: Product[] = [
-  { id: 'everything', name: 'Everything', blurb: 'All four extras below in one purchase.', unlocks: ['hd', 'skins', 'melodies', 'slots'] },
-  { id: 'hd', name: 'HD Export', blurb: 'Save videos in full 1080p with no watermark or end card.', unlocks: ['hd'] },
-  { id: 'skins', name: 'Skins & Trails', blurb: 'New ball styles and trail effects for every sim.', unlocks: ['skins'] },
-  { id: 'melodies', name: 'Melody Pack', blurb: '8 more public-domain classics for your own sims.', unlocks: ['melodies'] },
-  { id: 'slots', name: 'Unlimited Slots', blurb: 'Save up to 200 of your own sims instead of 5.', unlocks: ['slots'] },
+  { id: 'everything', name: t('x.everything'), blurb: t('x.everythingBlurb'), unlocks: ['hd', 'skins', 'melodies', 'slots'] },
+  { id: 'hd', name: t('x.hd'), blurb: t('x.hdBlurb'), unlocks: ['hd'] },
+  { id: 'skins', name: t('x.skins'), blurb: t('x.skinsBlurb'), unlocks: ['skins'] },
+  { id: 'melodies', name: t('x.melodies'), blurb: t('x.melodiesBlurb'), unlocks: ['melodies'] },
+  { id: 'slots', name: t('x.slots'), blurb: t('x.slotsBlurb'), unlocks: ['slots'] },
 ];
 
 /** The number in a localized price ("$1.99", "1,99 €", "¥160", "1.234,50 kr"), or null if there isn't one. */

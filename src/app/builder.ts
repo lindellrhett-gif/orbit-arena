@@ -2,6 +2,7 @@
 // the device (SANDBOX_SLOTS of them, more with Unlimited Slots); Melody Pack tunes show locked until owned.
 
 import { MELODIES } from '../audio/melodies';
+import { colorName, countrySearchNames, t } from '../i18n';
 import { flagCss } from '../render/flags';
 import {
   COLORS, COLOR_NAMES, COUNTRIES, KINDS, type Kind, type MelodyId, type Spec, defaultTitle, isContest,
@@ -14,34 +15,30 @@ type NumKey = 'rings' | 'gap_deg' | 'spin' | 'grow' | 'cap' | 'size' | 'gravity'
 type Knob = { key: NumKey; label: (k: Kind) => string; min: (k: Kind) => number; max: number; step: number; unit: string; kinds: Kind[] };
 
 const KNOBS: Knob[] = [
-  { key: 'rings', label: () => 'Rings', min: () => 1, max: 8, step: 1, unit: '', kinds: ['escape'] },
-  { key: 'gap_deg', label: () => 'Gap size', min: () => 10, max: 90, step: 1, unit: '°', kinds: ['escape', 'battle'] },
+  { key: 'rings', label: () => t('knob.rings'), min: () => 1, max: 8, step: 1, unit: '', kinds: ['escape'] },
+  { key: 'gap_deg', label: () => t('knob.gap'), min: () => 10, max: 90, step: 1, unit: '°', kinds: ['escape', 'battle'] },
   {
-    key: 'spin', label: () => 'Spin', min: () => -180, max: 180, step: 5, unit: '°/s',
+    key: 'spin', label: () => t('knob.spin'), min: () => -180, max: 180, step: 5, unit: '°/s',
     kinds: ['escape', 'battle', 'grow', 'multiply', 'blocks'],
   },
   {
-    key: 'grow', label: () => 'Grow per bounce', min: (k) => (k === 'grow' ? 0.5 : 0), max: 4, step: 0.1, unit: ' px',
+    key: 'grow', label: () => t('knob.grow'), min: (k) => (k === 'grow' ? 0.5 : 0), max: 4, step: 0.1, unit: ' px',
     kinds: ['escape', 'grow'],
   },
-  { key: 'cap', label: () => 'Stop at', min: () => 20, max: 250, step: 10, unit: ' balls', kinds: ['multiply'] },
-  { key: 'size', label: () => 'Ball size', min: () => 0.6, max: 1.6, step: 0.1, unit: 'x', kinds: [...KINDS] },
+  { key: 'cap', label: () => t('knob.cap'), min: () => 20, max: 250, step: 10, unit: 'balls', kinds: ['multiply'] },
+  { key: 'size', label: () => t('knob.size'), min: () => 0.6, max: 1.6, step: 0.1, unit: 'x', kinds: [...KINDS] },
   {
-    key: 'gravity', label: (k) => (k === 'orbit' ? 'Black hole pull' : 'Gravity'),
+    key: 'gravity', label: (k) => (k === 'orbit' ? t('knob.pull') : t('knob.gravity')),
     min: (k) => (k === 'race' || k === 'orbit' ? 0.5 : 0), max: 2, step: 0.1, unit: 'x',
     kinds: ['escape', 'battle', 'grow', 'multiply', 'race', 'orbit'],
   },
 ];
 
-const KIND_INFO: Record<Kind, string> = {
-  escape: 'Escape the rings',
-  battle: 'Last one inside wins',
-  grow: 'Grows every bounce',
-  multiply: 'Every bounce adds a ball',
-  race: 'Marble race',
-  orbit: 'Black hole survival',
-  blocks: 'Break every block',
-};
+/** What each kind is, and its name, in the app's language. */
+const kindInfo = (k: Kind): string => t(`k.${k}`);
+const kindName = (k: Kind): string => t(`kn.${k}`);
+/** A knob's value with its unit ("balls" is the one unit that is a word). */
+const unit = (u: string): string => (u === 'balls' ? t('unit.balls') : u);
 
 export type BuildResult = { spec: Spec; fit: boolean };
 
@@ -153,9 +150,9 @@ export function openBuilder(
 
   const header = () => {
     const h = el('div', 'panel-head');
-    h.append(el('h2', '', 'Build your own'));
+    h.append(el('h2', '', t('b.title')));
     const close = el('button', 'icon', '✕');
-    close.setAttribute('aria-label', 'Close');
+    close.setAttribute('aria-label', t('btn.close'));
     close.onclick = onClose;
     h.append(close);
     return h;
@@ -163,11 +160,11 @@ export function openBuilder(
 
   const kindSection = () => {
     const sec = el('section', 'panel-sec');
-    sec.append(el('h3', '', 'Kind'));
+    sec.append(el('h3', '', t('b.kind')));
     const grid = el('div', 'kinds');
     for (const k of KINDS) {
       const b = el('button', `kind${draft.kind === k ? ' on' : ''}`);
-      b.append(el('b', '', k.toUpperCase()), el('span', '', KIND_INFO[k]));
+      b.append(el('b', '', kindName(k)), el('span', '', kindInfo(k)));
       b.onclick = () => {
         draft = switchKind(draft, k, useCountries);
         render();
@@ -185,7 +182,7 @@ export function openBuilder(
       return sec;
     }
     const seg = el('div', 'seg');
-    for (const [label, flags] of [['Colors', false], ['Countries', true]] as const) {
+    for (const [label, flags] of [[t('b.colors'), false], [t('b.countries'), true]] as const) {
       const b = el('button', useCountries === flags ? 'on' : '', label);
       b.onclick = () => {
         if (useCountries === flags) return;
@@ -195,7 +192,7 @@ export function openBuilder(
       };
       seg.append(b);
     }
-    sec.append(el('h3', '', 'Who plays'), seg);
+    sec.append(el('h3', '', t('b.who')), seg);
     if (!useCountries) {
       const grid = el('div', 'chips');
       const chosen = draft.colors ?? [];
@@ -203,7 +200,7 @@ export function openBuilder(
         const on = chosen.includes(c);
         const b = el('button', `chip-btn${on ? ' on' : ''}`);
         b.style.setProperty('--c', COLORS[c]);
-        b.append(el('span', 'dot'), c.toUpperCase());
+        b.append(el('span', 'dot'), colorName(c));
         b.onclick = () => {
           if (on && chosen.length <= 2) return;
           draft.colors = on ? chosen.filter((x) => x !== c) : [...chosen, c].slice(0, 10);
@@ -211,7 +208,7 @@ export function openBuilder(
         };
         grid.append(b);
       }
-      sec.append(grid, el('p', 'hint', `${chosen.length} colors · 2 to 10`));
+      sec.append(grid, el('p', 'hint', t('b.nColors', { n: chosen.length })));
     } else {
       const chosen = draft.countries ?? [];
       const picked = el('div', 'chips');
@@ -229,13 +226,13 @@ export function openBuilder(
       }
       const search = el('input', 'search');
       search.type = 'search';
-      search.placeholder = `Search ${Object.keys(COUNTRIES).length} countries`;
+      search.placeholder = t('b.search', { n: Object.keys(COUNTRIES).length });
       search.value = query;
       const results = el('div', 'chips results');
       const fill = () => {
         const q = query.trim().toLowerCase();
         const matches = Object.entries(COUNTRIES)
-          .filter(([code, name]) => !chosen.includes(code) && (!q || name.toLowerCase().includes(q) || code === q))
+          .filter(([code]) => !chosen.includes(code) && (!q || code === q || countrySearchNames(code).some((n) => n.includes(q))))
           .slice(0, 18);
         results.replaceChildren(
           ...matches.map(([code]) => {
@@ -260,14 +257,14 @@ export function openBuilder(
       search.onfocus = () => setTimeout(() => search.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
       fill();
       const n = chosen.length;
-      sec.append(picked, el('p', 'hint', n < 2 ? `Pick ${n ? 'one more country' : 'two countries'} · 2 to 12` : `${n} countries · 2 to 12`), search, results);
+      sec.append(picked, el('p', 'hint', n < 2 ? t(n ? 'b.pickOne' : 'b.pickTwo') : t('b.nCountries', { n })), search, results);
     }
     return sec;
   };
 
   const knobSection = () => {
     const sec = el('section', 'panel-sec');
-    sec.append(el('h3', '', 'Settings'));
+    sec.append(el('h3', '', t('b.settings')));
     const d = withDefaults(draft);
     for (const knob of KNOBS) {
       if (!knob.kinds.includes(draft.kind)) continue;
@@ -279,11 +276,11 @@ export function openBuilder(
       input.max = String(knob.max);
       input.step = String(knob.step);
       input.value = String(d[knob.key]);
-      value.textContent = `${fmt(Number(input.value), knob.step)}${knob.unit}`;
+      value.textContent = `${fmt(Number(input.value), knob.step)}${unit(knob.unit)}`;
       input.oninput = () => {
         const v = Number(input.value);
         draft[knob.key] = v;
-        value.textContent = `${fmt(v, knob.step)}${knob.unit}`;
+        value.textContent = `${fmt(v, knob.step)}${unit(knob.unit)}`;
       };
       const top = el('span', 'knob-top');
       top.append(el('span', '', knob.label(draft.kind)), value);
@@ -295,13 +292,13 @@ export function openBuilder(
 
   const melodySection = () => {
     const sec = el('section', 'panel-sec');
-    sec.append(el('h3', '', 'Melody'));
+    sec.append(el('h3', '', t('b.melody')));
     const select = el('select', 'select');
-    select.setAttribute('aria-label', 'Melody');
+    select.setAttribute('aria-label', t('b.melody'));
     const carols = el('optgroup');
-    carols.label = 'Christmas';
+    carols.label = t('b.christmas');
     const pack = el('optgroup');
-    pack.label = has('melodies') ? 'Melody Pack' : 'Melody Pack 🔒';
+    pack.label = has('melodies') ? t('b.pack') : `${t('b.pack')} 🔒`;
     for (const [id, m] of Object.entries(MELODIES)) {
       const o = el('option', '', m.pack && !has('melodies') ? `🔒 ${m.name}` : m.name);
       o.value = id;
@@ -324,7 +321,7 @@ export function openBuilder(
     box.checked = fit;
     box.onchange = () => (fit = box.checked);
     const [lo, hi] = withDefaults(draft).target_seconds;
-    fitRow.append(box, `Find a run that lasts ${lo}–${hi} s`);
+    fitRow.append(box, t('b.fit', { lo, hi }));
     sec.append(select, fitRow);
     return sec;
   };
@@ -335,19 +332,19 @@ export function openBuilder(
     const full = store.sims.length >= limit;
     // A contest needs two different contestants to start; Save and Play wait until there are.
     const ready = contestReady(draft, useCountries);
-    const save = el('button', 'btn ghost', limit === SANDBOX_SLOTS || full ? `Save (${store.sims.length}/${limit})` : `Save (${store.sims.length})`);
+    const save = el('button', 'btn ghost', limit === SANDBOX_SLOTS || full ? t('b.saveOf', { n: store.sims.length, max: limit }) : t('b.save', { n: store.sims.length }));
     if (full && !has('slots')) {
-      save.textContent = '🔒 Unlimited slots';
+      save.textContent = t('b.unlockSlots');
       save.onclick = () => onShop('slots');
     } else {
       save.disabled = full || !ready;
       save.onclick = () => {
         const res = saveSim(tidySpec(draft));
-        saveNote = res === 'failed' ? "Couldn't save: this device's storage is full or blocked. Your sim is still here to play." : '';
+        saveNote = res === 'failed' ? t('b.saveFailed') : '';
         render();
       };
     }
-    const play = el('button', 'btn primary', '▶ Play');
+    const play = el('button', 'btn primary', t('b.play'));
     play.disabled = !ready;
     play.onclick = () => onPlay({ spec: tidySpec(draft), fit });
     row.append(save, play);
@@ -360,7 +357,7 @@ export function openBuilder(
     if (full && has('slots')) {
       // The ceiling that keeps the save small: say what it is and how to make room.
       const wrap = el('div');
-      wrap.append(row, el('p', 'hint', `All ${limit} slots are full. Delete a saved sim below to make room.`));
+      wrap.append(row, el('p', 'hint', t('b.full', { n: limit })));
       return wrap;
     }
     return row;
@@ -372,16 +369,16 @@ export function openBuilder(
       sec.hidden = true;
       return sec;
     }
-    sec.append(el('h3', '', 'Saved sims'));
+    sec.append(el('h3', '', t('b.saved')));
     store.sims.forEach((saved) => {
       const row = el('div', 'saved');
-      const name = el('button', 'saved-name', `${saved.spec.kind.toUpperCase()} · ${defaultTitle(saved.spec).replace('\n', ' ')}`);
+      const name = el('button', 'saved-name', `${kindName(saved.spec.kind)} · ${defaultTitle(saved.spec).replace('\n', ' ')}`);
       name.onclick = () => {
         ({ spec: draft, countries: useCountries } = cleanDraft(saved.spec));
         render();
       };
       const del = el('button', 'icon small', '✕');
-      del.setAttribute('aria-label', 'Delete saved sim');
+      del.setAttribute('aria-label', t('b.delete'));
       del.onclick = () => {
         deleteSim(saved.id);
         render();

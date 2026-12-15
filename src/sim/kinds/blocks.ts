@@ -4,6 +4,7 @@ import { CX, CY, R0, Sim } from '../base';
 import { DEG, datan2, dcos, dsin, wrapAngle } from '../dmath';
 import { type Ring, collideBlock, collideRing, makeBall, rotateVelocity, setSpeed } from '../physics';
 import type { Spec } from '../spec';
+import { t } from '../../i18n';
 
 export type Block = { x: number; y: number; half: number; color: string; alive: boolean };
 
@@ -76,7 +77,7 @@ export class BlocksSim extends Sim {
         this.bounce(b, SPEED);
         this.events.push({ type: 'break', x: k.x, y: k.y, color: k.color });
         if (this.hits % SPLIT_EVERY === 0 && balls.length < MAX_BALLS) this.split(b.x, b.y, b.vx, b.vy, b.r);
-        if (this.left === 0) this.finish(-1, 'CLEARED!', [], { completed: true });
+        if (this.left === 0) this.finish(-1, t('h.cleared'), [], { completed: true });
         break;
       }
     }
@@ -90,12 +91,12 @@ export class BlocksSim extends Sim {
   }
 
   protected timeout(): void {
-    this.finish(-1, `${this.left} LEFT`, [], { completed: false });
+    this.finish(-1, t('h.left', { n: this.left }), [], { completed: false });
   }
 
   status(): string {
-    if (this.result) return `${this.result.seconds.toFixed(1)} s · ${this.balls.length} BALLS`;
-    return `BLOCKS ${this.left} · BALLS ${this.balls.length}`;
+    if (this.result) return `${this.result.seconds.toFixed(1)} s · ${t('h.balls', { n: this.balls.length })}`;
+    return t('s.blocks', { b: this.left, n: this.balls.length });
   }
 }
 

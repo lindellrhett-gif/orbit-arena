@@ -2,6 +2,7 @@ import { CX, CY, H, R0, Sim, dist2 } from '../base';
 import { DEG, TAU, dcos, dsin, wrapAngle } from '../dmath';
 import { type Ring, collideAllBalls, collideRing, holdEnergy, makeBall, rotateVelocity } from '../physics';
 import type { Spec } from '../spec';
+import { t } from '../../i18n';
 
 // battle: colored balls (or flags) in a rotating ring with a gap; falling out eliminates you, last one in wins.
 // The spin slowly speeds up so a run can't stall.
@@ -77,7 +78,7 @@ export class BattleSim extends Sim {
         const alive = this.balls.filter((o) => o.live);
         if (alive.length === 1) {
           const w = alive[0].team;
-          this.finish(w, `${this.teams[w].name} WINS!`, [...this.eliminated, w]);
+          this.finish(w, t('h.wins', { name: this.teams[w].name }), [...this.eliminated, w]);
           return;
         }
       }
@@ -90,7 +91,7 @@ export class BattleSim extends Sim {
     for (const b of this.balls) {
       if (b.live && dist2(b.x, b.y, CX, CY) < dist2(best.x, best.y, CX, CY)) best = b;
     }
-    this.finish(best.team, `${this.teams[best.team].name} WINS!`, [...this.eliminated, best.team]);
+    this.finish(best.team, t('h.wins', { name: this.teams[best.team].name }), [...this.eliminated, best.team]);
   }
 
   get labels(): boolean {
@@ -100,6 +101,6 @@ export class BattleSim extends Sim {
   status(): string {
     const left = this.balls.filter((b) => b.live).length;
     if (this.result) return `${this.result.seconds.toFixed(1)} s`;
-    return `${left} LEFT`;
+    return t('h.left', { n: left });
   }
 }

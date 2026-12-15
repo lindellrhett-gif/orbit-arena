@@ -10,6 +10,7 @@ import { paddleEnds, ringEdgeAngles, type Ring } from '../sim/physics';
 import { flagSprite } from './flags';
 import { placeLabels, type LabelBox } from './labels';
 import { CLASSIC, type Look } from './looks';
+import { t } from '../i18n';
 
 export const FONT = '"Saira Semi Condensed", "Bahnschrift", "Barlow", system-ui, sans-serif';
 const BG = '#07080e';
@@ -391,7 +392,7 @@ export class Renderer {
     roundRect(ctx, CX - 230, 342, 460, 70, 24);
     ctx.fill();
     ctx.stroke();
-    this.text('START ORDER HIDDEN', CX, 390, `600 30px ${FONT}`, 'rgba(255,255,255,0.75)');
+    this.text(t('r.startHidden'), CX, 390, `600 30px ${FONT}`, 'rgba(255,255,255,0.75)');
   }
 
   private drawBalls(sim: Sim, time: number): void {

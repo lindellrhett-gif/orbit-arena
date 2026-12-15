@@ -2,6 +2,7 @@
 // the app and the channel's renderer.
 
 import countryNames from '../data/countries.json';
+import { colorName, countryName, t, upper } from '../i18n';
 
 export type Kind = 'escape' | 'battle' | 'grow' | 'multiply' | 'race' | 'orbit' | 'blocks';
 export const KINDS: Kind[] = ['escape', 'battle', 'grow', 'multiply', 'race', 'orbit', 'blocks'];
@@ -74,30 +75,25 @@ export const POPULAR_COUNTRIES = [
 export type Contestant = { key: string; name: string; color: string; flag?: string };
 
 export function contestants(spec: Spec): Contestant[] {
-  if (!isContest(spec.kind)) return [{ key: 'ball', name: 'BALL', color: '#ffffff' }];
+  if (!isContest(spec.kind)) return [{ key: 'ball', name: t('ball'), color: '#ffffff' }];
   if (spec.countries?.length) {
     return spec.countries.map((code, i) => ({
       key: code,
-      name: shortCountryName(code).toUpperCase(),
+      name: upper(countryName(code)),
       color: COUNTRY_TINTS[i % COUNTRY_TINTS.length],
       flag: code,
     }));
   }
   const colors = spec.colors?.length ? spec.colors : ['red', 'blue', 'green', 'yellow'];
-  return colors.map((c) => ({ key: c, name: c.toUpperCase(), color: own(COLORS, c) ? COLORS[c] : '#ffffff' }));
+  return colors.map((c) => ({ key: c, name: colorName(c), color: own(COLORS, c) ? COLORS[c] : '#ffffff' }));
 }
-
-const SHORT_NAMES: Record<string, string> = {
-  us: 'USA', gb: 'UK', ae: 'UAE', kr: 'Korea', kp: 'N. Korea', cd: 'DR Congo', cg: 'Congo', cf: 'C. African Rep.',
-  ba: 'Bosnia', do: 'Dominican Rep.', va: 'Vatican', ci: 'Ivory Coast', sz: 'Eswatini', tt: 'Trinidad',
-  vc: 'St Vincent', kn: 'St Kitts', ag: 'Antigua', st: 'São Tomé',
-};
 
 /** Own keys only: a plain `in` or `obj[key]` also finds Object.prototype names like "constructor". */
 const own = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key);
 
+/** A country's short display name in the app's language (see i18n). */
 export function shortCountryName(code: string): string {
-  return (own(SHORT_NAMES, code) && SHORT_NAMES[code]) || (own(COUNTRIES, code) && COUNTRIES[code]) || code.toUpperCase();
+  return countryName(code);
 }
 
 /** Run-length windows for the seed search (the channel playbook's target lengths). */
@@ -137,21 +133,21 @@ export function defaultTitle(spec: Spec): string {
   switch (spec.kind) {
     case 'escape': {
       const rings = spec.rings ?? 1;
-      if (spec.grow) return 'It grows every bounce.\nWill it escape?';
-      return rings > 1 ? `Can it escape all ${rings} rings?` : 'Will the ball escape?';
+      if (spec.grow) return t('title.escapeGrow');
+      return rings > 1 ? t('title.escapeRings', { n: rings }) : t('title.escape');
     }
     case 'battle':
-      return spec.countries?.length ? 'Which country wins?' : `${n} colors. 1 winner.`;
+      return spec.countries?.length ? t('title.battleCountries') : t('title.battleColors', { n });
     case 'race':
-      return spec.countries?.length ? 'Country marble race!' : 'Marble race: who wins?';
+      return spec.countries?.length ? t('title.raceCountries') : t('title.race');
     case 'grow':
-      return 'It grows every bounce.\nHow long to fill it?';
+      return t('title.grow');
     case 'multiply':
-      return 'Every bounce adds a ball';
+      return t('title.multiply');
     case 'orbit':
-      return spec.countries?.length ? 'Which country survives\nthe black hole?' : 'Who survives\nthe black hole?';
+      return spec.countries?.length ? t('title.orbitCountries') : t('title.orbit');
     case 'blocks':
-      return 'Can it break every block?';
+      return t('title.blocks');
   }
 }
 

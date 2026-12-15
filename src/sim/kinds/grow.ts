@@ -4,6 +4,7 @@ import { CX, CY, R0, Sim } from '../base';
 import { DEG, TAU, dcos, dsin, wrapAngle } from '../dmath';
 import { type Ring, collideRing, holdEnergy, makeBall, rotateVelocity } from '../physics';
 import type { Spec } from '../spec';
+import { t } from '../../i18n';
 
 const GROW_G = 1700;
 
@@ -47,16 +48,16 @@ export class GrowSim extends Sim {
       b.r = Math.min(this.maxR, b.r + this.rate * k);
       b.m = b.r * b.r;
       this.bounce(b, hit);
-      if (b.r >= this.maxR) this.finish(-1, `${this.bounces} BOUNCES!`, [], { completed: true });
+      if (b.r >= this.maxR) this.finish(-1, t('h.bouncesDone', { n: this.bounces }), [], { completed: true });
     }
   }
 
   protected timeout(): void {
-    this.finish(-1, `${this.bounces} BOUNCES`, [], { completed: false });
+    this.finish(-1, t('h.bounces', { n: this.bounces }), [], { completed: false });
   }
 
   status(): string {
     const pct = Math.round((this.balls[0].r / this.maxR) * 100);
-    return this.result ? `${this.result.seconds.toFixed(1)} s` : `BOUNCES ${this.bounces} · ${pct}% FULL`;
+    return this.result ? `${this.result.seconds.toFixed(1)} s` : t('s.full', { n: this.bounces, p: pct });
   }
 }
