@@ -5,16 +5,16 @@ Paste each block as is. Character counts are shown next to each limit.
 
 ## App Store
 
-**Name** (29 of 30)
+**Name** (29 of 30; from 0.3.8)
 
 ```
-Orbit Arena: Simulador físico
+Orbit Arena: Juego de Canicas
 ```
 
-**Subtitle** (27 of 30)
+**Subtitle** (28 of 30; from 0.3.8)
 
 ```
-Carreras de bolas y canicas
+Carreras de bolas y banderas
 ```
 
 **Promotional text** (149 of 170)
@@ -23,10 +23,10 @@ Carreras de bolas y canicas
 Simulaciones de física satisfactorias que puedes jugar. Elige un color, un país o una canica, mira la partida y cada rebote toca una melodía clásica.
 ```
 
-**Keywords** (95 of 100; from 0.3.6)
+**Keywords** (95 of 100; from 0.3.8)
 
 ```
-pelota,bandera,países,batalla,rebote,escapar,anillo,gravedad,asmr,satisfactorio,adivina,ganador
+países,batalla,pelota,escapar,rebote,anillo,adivina,ganador,asmr,satisfactorio,física,simulador
 ```
 
 **Description** (1259 of 4000)
@@ -50,16 +50,16 @@ El texto del juego está en inglés.
 
 ## Google Play
 
-**App name** (29 of 30)
+**App name** (29 of 30; from 0.3.8)
 
 ```
-Orbit Arena: Simulador físico
+Orbit Arena: Juego de Canicas
 ```
 
-**Short description** (76 of 80)
+**Short description** (78 of 80; from 0.3.8)
 
 ```
-Carreras de bolas y canicas. Elige al ganador; cada rebote toca una melodía.
+Carrera de canicas, escape de pelota y batalla de banderas. ¡Elige al ganador!
 ```
 
 **Full description** (1259 of 4000)
