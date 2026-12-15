@@ -13,6 +13,7 @@ import {
 import { askForReview, hasWindowButtons, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
 import { ANDROID_APP_URL, type ProductId, has, initShop, onShopChange } from './app/shop';
 import { openShop } from './app/shopView';
+import { dayComplete, dayRow, dayShareText } from './app/dailyShare';
 import {
   bestDays, dailyStreak, loadStore, recentDays, onStoreSync, recordPick, recordWatch, store, updateStore, winRate,
 } from './app/store';
@@ -51,7 +52,7 @@ const el = {
   menuClose: $('menu-close'), drawer: $('drawer'), scrim: $('scrim'), stats: $('stats'), daily: $('daily'),
   optSound: $<HTMLInputElement>('opt-sound'), optMotion: $<HTMLInputElement>('opt-motion'), toast: $('toast'),
   version: $('version'), builder: $('builder'), shop: $('shop'), extrasBtn: $('extras-btn'), extrasNote: $('extras-note'),
-  upsell: $('upsell'), app: $('app'),
+  upsell: $('upsell'), shareDay: $('share-day'), app: $('app'),
 };
 
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -189,6 +190,7 @@ function load(next: FeedItem, watchOnly = false): void {
   picked = null;
   el.result.hidden = true;
   el.submitSheet.hidden = true;
+  el.shareDay.hidden = true;
   setUpsell(null);
   renderer.look = next.sample?.kind === 'skins' ? cleanLook(next.sample.skin, next.sample.trail) : ownLook();
   el.tag.hidden = !next.tag;
@@ -316,6 +318,7 @@ function showCard(): void {
     el.resultSub.textContent = resultLine();
   }
   updateScore();
+  showDayDone();
   const s = item.sample;
   if (s?.kind === 'skins' && !has('skins')) {
     const skin = SKINS.find((x) => x.id === s.skin)?.name, trail = TRAILS.find((x) => x.id === s.trail)?.name;
@@ -332,6 +335,42 @@ function setUpsell(text: string | null, name = '', focus: ProductId | null = nul
   if (!text) return;
   el.upsell.replaceChildren(`${text} `, Object.assign(document.createElement('b'), { textContent: `${name} ✨` }));
   el.upsell.onclick = () => showShop(focus);
+}
+
+/** The day of the daily sim on screen, once its three dailies are all played (null otherwise). */
+function finishedDay(): string | null {
+  const date = item.dailyKey?.split('#')[0];
+  return date && dayComplete(store.days[date]) ? date : null;
+}
+
+/** On a daily's result card, once that day's three are played: the day's squares and a button to share them. */
+function showDayDone(): void {
+  const date = finishedDay();
+  el.shareDay.hidden = !date;
+  if (!date) return;
+  el.shareDay.replaceChildren(dayButton(date, 'Daily done'));
+  el.shareDay.setAttribute('aria-label', dayLabel(date));
+}
+
+/** What the day button says to a screen reader, instead of reading out each colored square. */
+function dayLabel(date: string): string {
+  return `Share your daily result: ${store.days[date].called} of 3 called`;
+}
+
+/** "Daily done 🟩🟩🟥 Share", built from text nodes. */
+function dayButton(date: string, label: string): DocumentFragment {
+  const f = document.createDocumentFragment();
+  f.append(node('span', '', label), node('span', 'squares', dayRow(store.days[date])), node('b', '', 'Share'));
+  return f;
+}
+
+async function shareDay(date: string): Promise<void> {
+  const log = store.days[date];
+  if (!dayComplete(log)) return;
+  tapHaptic();
+  const res = await shareLink(dayShareText(date, log, dailyStreak(date)), SHARE_BASE);
+  if (res === 'copied') toast('Result copied');
+  else if (res === 'failed') toast('Could not share');
 }
 
 function resultLine(): string {
@@ -651,6 +690,13 @@ function updateDaily(): void {
     stat(log ? log.points : 0, 'points today'),
   );
   const parts: HTMLElement[] = [node('p', 'small', 'Three new sims every day, the same for everyone.'), stats, days];
+  if (dayComplete(log)) {
+    const btn = node('button', 'day-done');
+    btn.append(dayButton(today, 'Today'));
+    btn.setAttribute('aria-label', dayLabel(today));
+    btn.addEventListener('click', () => void shareDay(today));
+    parts.push(btn);
+  }
   const best = bestDays(5);
   if (best.length) {
     const ol = node('ol', 'best');
@@ -746,6 +792,10 @@ function wire(): void {
   el.replay.addEventListener('click', () => load(item, true));
   el.next.addEventListener('click', () => load(nextItem()));
   el.share.addEventListener('click', () => void share());
+  el.shareDay.addEventListener('click', () => {
+    const date = finishedDay();
+    if (date) void shareDay(date);
+  });
   el.video.addEventListener('click', () => void saveVideo());
   el.recCancel.addEventListener('click', () => abortRecording());
   // A recording can't keep up in the background (no frames are drawn), so leaving the app cancels it.

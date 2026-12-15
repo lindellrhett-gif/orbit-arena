@@ -364,6 +364,26 @@ a { color: var(--blue); }
   vertical-align: 2px; color: #07080e; background: linear-gradient(90deg, var(--magenta), var(--blue)); }
 .result .upsell { margin-top: 6px; font-size: 14px; color: var(--text); text-decoration: none; }
 .result .upsell b { color: var(--blue); font-weight: 600; }
+/* Daily done: the day's squares and a share button, on the last daily's result card and in the menu. */
+.day-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--violet) 60%, transparent);
+  background: color-mix(in srgb, var(--violet) 18%, var(--panel-2));
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+.day-done .squares { letter-spacing: 2px; font-size: 16px; }
+.day-done b { color: var(--blue); font-weight: 700; }
 .price {
   flex: none;
   min-width: 88px;
