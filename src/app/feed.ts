@@ -61,6 +61,14 @@ export function randomSpec(
       return { kind, melody, cap: rng.pick([100, 100, 120, 150]) };
     case 'blocks':
       return { kind, melody };
+    case 'breakout': {
+      // Flags more often than other contests: ring escapes and country picks are the channel's two best formats.
+      const rings = rng.pick([3, 3, 4]);
+      const n = rng.pick([3, 4, 4, 5, 6]);
+      return rng.next() < 0.6
+        ? { kind, melody, rings, countries: pickCountries(rng, n) }
+        : { kind, melody, rings, colors: pickColors(rng, n) };
+    }
     default: {
       const flags = rng.next() < (kind === 'race' ? 0.35 : 0.4);
       const n = kind === 'battle' ? rng.pick([4, 4, 5, 6, 6, 7, 8]) : rng.pick([4, 5, 6, 6, 8]);
@@ -108,7 +116,7 @@ export function dailyItems(date: string): FeedItem[] {
 /** Random sims for the endless feed. The UI layer may use Math.random; the sim itself never does. */
 export function randomItem(previousKind?: Spec['kind'], withPack = false): FeedItem {
   const rng = makeRng(Math.floor(Math.random() * 2 ** 31));
-  const kinds: Spec['kind'][] = ['escape', 'escape', 'battle', 'battle', 'race', 'orbit', 'grow', 'multiply', 'blocks'];
+  const kinds: Spec['kind'][] = ['escape', 'escape', 'breakout', 'battle', 'battle', 'race', 'orbit', 'grow', 'multiply', 'blocks'];
   let kind = rng.pick(kinds);
   if (kind === previousKind) kind = rng.pick(kinds);
   let base = randomSpec(rng, kind, new Date().getMonth(), withPack, true);

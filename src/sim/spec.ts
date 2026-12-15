@@ -4,11 +4,11 @@
 import countryNames from '../data/countries.json';
 import { colorName, countryName, t, upper } from '../i18n';
 
-export type Kind = 'escape' | 'battle' | 'grow' | 'multiply' | 'race' | 'orbit' | 'blocks';
-export const KINDS: Kind[] = ['escape', 'battle', 'grow', 'multiply', 'race', 'orbit', 'blocks'];
+export type Kind = 'escape' | 'battle' | 'grow' | 'multiply' | 'race' | 'orbit' | 'blocks' | 'breakout';
+export const KINDS: Kind[] = ['escape', 'breakout', 'battle', 'grow', 'multiply', 'race', 'orbit', 'blocks'];
 
 /** Kinds where viewers pick a contestant; the others are guessed by time. */
-export const CONTEST_KINDS: Kind[] = ['battle', 'race', 'orbit'];
+export const CONTEST_KINDS: Kind[] = ['battle', 'race', 'orbit', 'breakout'];
 export const isContest = (kind: Kind): boolean => CONTEST_KINDS.includes(kind);
 
 export const MELODY_IDS = [
@@ -105,12 +105,14 @@ export const TARGET_SECONDS: Record<Kind, [number, number]> = {
   race: [25, 45],
   orbit: [20, 50],
   blocks: [20, 50],
+  breakout: [15, 45],
 };
 
 export function withDefaults(spec: Spec): Required<Omit<Spec, 'title' | 'colors' | 'countries'>> & Spec {
   const base = {
-    rings: 1,
-    gap_deg: spec.kind === 'battle' ? 28 : (spec.rings ?? 1) > 1 ? 30 : spec.grow ? 24 : 18,
+    rings: spec.kind === 'breakout' ? 3 : 1,
+    // Several balls find a gap much sooner than one, so breakout's gaps are narrow (16° gives 15-45 s runs at 3-4 rings).
+    gap_deg: spec.kind === 'battle' ? 28 : spec.kind === 'breakout' ? 16 : (spec.rings ?? 1) > 1 ? 30 : spec.grow ? 24 : 18,
     spin: spec.kind === 'battle' ? 40 : 60,
     grow: spec.kind === 'grow' ? 2.2 : 0,
     cap: 100,
@@ -148,6 +150,8 @@ export function defaultTitle(spec: Spec): string {
       return spec.countries?.length ? t('title.orbitCountries') : t('title.orbit');
     case 'blocks':
       return t('title.blocks');
+    case 'breakout':
+      return spec.countries?.length ? t('title.breakoutCountries') : t('title.breakout');
   }
 }
 
@@ -162,7 +166,7 @@ export function specToParams(spec: Spec): URLSearchParams {
   p.set('k', spec.kind);
   p.set('s', String(spec.seed));
   p.set('m', spec.melody);
-  if (spec.kind === 'escape' && spec.rings !== undefined) p.set('rings', String(spec.rings));
+  if ((spec.kind === 'escape' || spec.kind === 'breakout') && spec.rings !== undefined) p.set('rings', String(spec.rings));
   if (spec.grow) p.set('grow', String(spec.grow));
   if (spec.kind === 'multiply' && spec.cap !== undefined) p.set('cap', String(spec.cap));
   if (spec.gap_deg !== undefined) p.set('gap', String(spec.gap_deg));
@@ -191,7 +195,7 @@ export function paramsToSpec(p: URLSearchParams): Spec | null {
   const melody = (MELODY_IDS as readonly string[]).includes(p.get('m') ?? '') ? (p.get('m') as MelodyId) : 'fur_elise';
   const spec: Spec = { kind, seed: Math.floor(seed), melody };
   const rings = num(p.get('rings'), 1, 8);
-  if (kind === 'escape' && rings !== undefined) spec.rings = Math.floor(rings);
+  if ((kind === 'escape' || kind === 'breakout') && rings !== undefined) spec.rings = Math.floor(rings);
   const grow = num(p.get('grow'), 0, 6);
   if ((kind === 'escape' || kind === 'grow') && grow) spec.grow = grow;
   const cap = num(p.get('cap'), 10, 250);

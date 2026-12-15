@@ -3,6 +3,7 @@
 import { Sim } from './base';
 import { BattleSim } from './kinds/battle';
 import { BlocksSim } from './kinds/blocks';
+import { BreakoutSim } from './kinds/breakout';
 import { EscapeSim } from './kinds/escape';
 import { GrowSim } from './kinds/grow';
 import { MultiplySim } from './kinds/multiply';
@@ -11,7 +12,7 @@ import { RaceSim } from './kinds/race';
 import type { Spec } from './spec';
 
 export * from './base';
-export { BattleSim, BlocksSim, EscapeSim, GrowSim, MultiplySim, OrbitSim, RaceSim };
+export { BattleSim, BlocksSim, BreakoutSim, EscapeSim, GrowSim, MultiplySim, OrbitSim, RaceSim };
 export { FINISH_Y, FLOOR_Y, RACE_LEFT, RACE_RIGHT, RACE_TOP, RAMP_TOP } from './kinds/race';
 export { HOLE_R } from './kinds/orbit';
 
@@ -24,6 +25,7 @@ export function createSim(spec: Spec): Sim {
     case 'race': return new RaceSim(spec);
     case 'orbit': return new OrbitSim(spec);
     case 'blocks': return new BlocksSim(spec);
+    case 'breakout': return new BreakoutSim(spec);
   }
 }
 

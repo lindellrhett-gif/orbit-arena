@@ -6,14 +6,14 @@ import { t } from '../../i18n';
 
 // escape: a ball inside 1-8 nested rotating rings with gaps; each ring shatters when the ball gets out.
 
-const ESCAPE_G = 1300;
+export const ESCAPE_G = 1300;
 
 export class EscapeSim extends Sim {
-  readonly maxSeconds = 90;
+  readonly maxSeconds: number = 90;
   rings: Ring[] = [];
   /** Index of the innermost ring still standing. */
   current = 0;
-  private energy: number;
+  protected energy: number;
 
   constructor(spec: Spec) {
     super(spec);

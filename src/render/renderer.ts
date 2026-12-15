@@ -397,7 +397,8 @@ export class Renderer {
 
   private drawBalls(sim: Sim, time: number): void {
     const ctx = this.ctx;
-    const solo = sim instanceof EscapeSim || sim instanceof GrowSim;
+    // One ball on its own (escape, grow) gets a glow; a breakout has several.
+    const solo = (sim instanceof EscapeSim || sim instanceof GrowSim) && sim.balls.length === 1;
     const crowd = sim.balls.length > 40;
     // Trails first so every ball sits on top of every trail.
     for (const b of sim.balls) {

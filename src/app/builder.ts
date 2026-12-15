@@ -15,11 +15,11 @@ type NumKey = 'rings' | 'gap_deg' | 'spin' | 'grow' | 'cap' | 'size' | 'gravity'
 type Knob = { key: NumKey; label: (k: Kind) => string; min: (k: Kind) => number; max: number; step: number; unit: string; kinds: Kind[] };
 
 const KNOBS: Knob[] = [
-  { key: 'rings', label: () => t('knob.rings'), min: () => 1, max: 8, step: 1, unit: '', kinds: ['escape'] },
-  { key: 'gap_deg', label: () => t('knob.gap'), min: () => 10, max: 90, step: 1, unit: '°', kinds: ['escape', 'battle'] },
+  { key: 'rings', label: () => t('knob.rings'), min: () => 1, max: 8, step: 1, unit: '', kinds: ['escape', 'breakout'] },
+  { key: 'gap_deg', label: () => t('knob.gap'), min: () => 10, max: 90, step: 1, unit: '°', kinds: ['escape', 'battle', 'breakout'] },
   {
     key: 'spin', label: () => t('knob.spin'), min: () => -180, max: 180, step: 5, unit: '°/s',
-    kinds: ['escape', 'battle', 'grow', 'multiply', 'blocks'],
+    kinds: ['escape', 'battle', 'grow', 'multiply', 'blocks', 'breakout'],
   },
   {
     key: 'grow', label: () => t('knob.grow'), min: (k) => (k === 'grow' ? 0.5 : 0), max: 4, step: 0.1, unit: ' px',
@@ -30,7 +30,7 @@ const KNOBS: Knob[] = [
   {
     key: 'gravity', label: (k) => (k === 'orbit' ? t('knob.pull') : t('knob.gravity')),
     min: (k) => (k === 'race' || k === 'orbit' ? 0.5 : 0), max: 2, step: 0.1, unit: 'x',
-    kinds: ['escape', 'battle', 'grow', 'multiply', 'race', 'orbit'],
+    kinds: ['escape', 'battle', 'grow', 'multiply', 'race', 'orbit', 'breakout'],
   },
 ];
 
