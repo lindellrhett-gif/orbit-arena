@@ -461,7 +461,10 @@ export class Renderer {
         ctx.stroke();
       }
       if (skin === 'planet') this.planetBand(b.x, b.y, b.r, true);
-      if (sim.labels && b.live) {
+      // No label for a ball that has left the frame (a breakout's losers fall away after the result): the label
+      // layout would otherwise pin its name to the frame's edge.
+      const onScreen = b.y - b.r < H && b.y + b.r > 0 && b.x + b.r > 0 && b.x - b.r < W;
+      if (sim.labels && b.live && onScreen) {
         tags.push({ id: b.id, text: team.name, x: b.x, y: b.y, r: b.r, color: team.flag ? '#ffffff' : team.color });
       }
     }

@@ -349,7 +349,7 @@ const JA: Dict = {
   'res.inARow': '🔥 {n}連続正解',
   'res.miss': '今回は残念',
   'res.wasBounces': '結果は{v}バウンド。あなたの予想は{mine}。',
-  'res.wasSeconds': '結果は{v}秒。あなたの予想は{mine}。',
+  'res.wasSeconds': '結果は{v} s。あなたの予想は{mine}。',
   'res.won': '{winner}の勝ち。あなたの予想は{mine}。',
   'line.escape': '{b}バウンド · {t}',
   'line.notFilled': '満タンならず · {t}',
