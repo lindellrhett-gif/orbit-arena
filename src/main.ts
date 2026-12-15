@@ -605,10 +605,14 @@ function tick(now: number): void {
       }
     }
   }
-  draw(now / 1000);
   if (recording) {
+    // While exporting, the screen shows the frame being recorded (watermark and end card included) rather than
+    // drawing the arena a second time: on older phones two full draws a frame can drop frames from the video.
     recording.renderer.draw(sim, exportView(now / 1000, sinceResult));
+    renderer.copyFrom(recording.canvas);
     el.recTime.textContent = `REC ${((now - recording.started) / 1000).toFixed(1)} s`;
+  } else {
+    draw(now / 1000);
   }
   requestAnimationFrame(tick);
 }
