@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.8 (iOS and Android; Breakout, challenge links, daily card, three languages)
+
+- New kind, Breakout: three to six country or color balls start inside nested spinning rings, and the first one out of
+  every ring wins. It comes up in the random feed and in Build your own. Daily sims are unchanged.
+- Challenge a friend: a shared link carries your pick as a code, hidden until the result, which says who called it.
+- Finishing the day's three sims shows a "Daily done" card with one square per sim, a streak and a Share button.
+- The app is in Japanese, Spanish and Portuguese (Brazil) as well as English, and follows the device language.
+- Speed: Skip is instant, the next sim is found in the background, melody notes are built before they play, and saving a
+  video draws the arena once per frame.
+- Fixes: battle and orbit no longer crash at their time limit when no ball is left, and a purchase that finishes after
+  Extras was closed redraws the open screen.
+- Store: new names, subtitles, keywords and screenshot captions that lead with marble race, ball escape and flag
+  battles, plus an English (UK) page.
+
 ## 0.3.7 (iOS and Android; iPad, arena labels, video end card)
 
 - iPad: the app turns with the iPad in every direction. Landscape puts the arena and the side panel together in the

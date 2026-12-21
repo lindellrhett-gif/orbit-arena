@@ -3,17 +3,19 @@ import '@fontsource/saira-semi-condensed/latin-700.css';
 import './style.css';
 
 import { MELODIES } from './audio/melodies';
+import { applyStatic, lang, t } from './i18n';
 import { Synth } from './audio/synth';
 import { findFitting, findRandom } from './app/background';
 import { type BuildResult, openBuilder } from './app/builder';
 import { EXPORT_WIDTH, HD_EXPORT_WIDTH, VideoRecorder, deliverFile, fileExtension, recordingMime } from './app/export';
 import {
-  type FeedItem, dailyItems, dateKey, guessLine, pickOptions, pickPrompt, pointsFor, randomItem, sharedItem,
-  winningKey,
+  CHALLENGE_PARAM, type FeedItem, challengeItem, challengeLine, dailyItems, dateKey, guessLine, pickCode, pickOptions, pickPrompt,
+  pointsFor, randomItem, winningKey,
 } from './app/feed';
 import { askForReview, hasWindowButtons, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
 import { ANDROID_APP_URL, type ProductId, has, initShop, onShopChange } from './app/shop';
 import { openShop } from './app/shopView';
+import { dayComplete, dayRow, dayShareText } from './app/dailyShare';
 import {
   bestDays, dailyStreak, loadStore, recentDays, onStoreSync, recordPick, recordWatch, store, updateStore, winRate,
 } from './app/store';
@@ -26,22 +28,22 @@ import { type Spec, defaultTitle, isContest, paramsToSpec, specToParams } from '
 
 const SHARE_BASE = 'https://lindellrhett-gif.github.io/orbit-arena/';
 /** The stores the app is in, for free exports: the Google Play half only once the Android app is live. */
-const STORES = ANDROID_APP_URL ? 'App Store & Google Play' : 'App Store';
-const WATERMARK = `Made with Orbit Arena · free on the ${STORES}`;
+const STORES = ANDROID_APP_URL ? t('v.bothStores') : t('v.appStore');
+const WATERMARK = t('v.watermark', { stores: STORES });
 /** Free exports end on a card naming the app and where to get it: fades in after the outro, then holds. */
 const END_CARD_FADE = 0.4;
 const END_CARD_SECONDS = 2.6;
 const END_CARD: Omit<EndCard, 'alpha'> = {
-  tagline: 'Guess the winner. Build your own.',
-  stores: `Free on the ${STORES}`,
-  search: 'Search “Orbit Arena”',
+  tagline: t('v.tagline'),
+  stores: t('v.stores', { stores: STORES }),
+  search: t('v.search'),
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const el = {
   stage: $('stage'), frame: $('frame'), frameBar: $('frame-bar'), canvas: $<HTMLCanvasElement>('canvas'),
   tag: $('tag'), skip: $('skip'),
-  pick: $('pick'), pickTitle: $('pick-title'), options: $('options'), watch: $('watch'),
+  pick: $('pick'), pickTitle: $('pick-title'), pickNote: $('pick-note'), options: $('options'), watch: $('watch'),
   result: $('result'), resultBig: $('result-big'), resultSub: $('result-sub'),
   replay: $('replay'), share: $('share'), next: $('next'), video: $('video'), remix: $('remix'), submit: $('submit'),
   submitSheet: $('submit-sheet'), credit: $<HTMLInputElement>('credit'), yaml: $('yaml'), copyYaml: $('copy-yaml'),
@@ -51,7 +53,7 @@ const el = {
   menuClose: $('menu-close'), drawer: $('drawer'), scrim: $('scrim'), stats: $('stats'), daily: $('daily'),
   optSound: $<HTMLInputElement>('opt-sound'), optMotion: $<HTMLInputElement>('opt-motion'), toast: $('toast'),
   version: $('version'), builder: $('builder'), shop: $('shop'), extrasBtn: $('extras-btn'), extrasNote: $('extras-note'),
-  upsell: $('upsell'), app: $('app'),
+  upsell: $('upsell'), shareDay: $('share-day'), app: $('app'),
 };
 
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -115,9 +117,10 @@ function markWindowed(): void {
 // ---- Feed --------------------------------------------------------------------------------------------------
 
 function buildQueue(): void {
-  const shared = paramsToSpec(new URLSearchParams(location.search));
+  const params = new URLSearchParams(location.search);
+  const shared = paramsToSpec(params);
   if (shared) {
-    queue.push(sharedItem(shared));
+    queue.push(challengeItem(shared, params.get(CHALLENGE_PARAM)));
     history.replaceState(null, '', location.pathname);
   }
   queueDate = dateKey();
@@ -160,10 +163,10 @@ function withSample(next: FeedItem): FeedItem {
   if (kind === 'skins') {
     const skin = any(SKINS.filter((s) => s.id !== 'classic')).id;
     const trail = any(TRAILS.filter((t) => t.id !== 'classic')).id;
-    return { ...next, tag: 'SKIN PREVIEW', sample: { kind, skin, trail } };
+    return { ...next, tag: t('tag.skin'), sample: { kind, skin, trail } };
   }
   const pack = (Object.keys(MELODIES) as (keyof typeof MELODIES)[]).filter((m) => MELODIES[m].pack);
-  return { ...next, spec: { ...next.spec, melody: any(pack) }, tag: 'MELODY PACK', sample: { kind } };
+  return { ...next, spec: { ...next.spec, melody: any(pack) }, tag: t('tag.melody'), sample: { kind } };
 }
 
 /** A random sim is being prepared in the background. */
@@ -191,7 +194,11 @@ function nextItem(): FeedItem {
   return next;
 }
 
+/** Goes up with every sandbox Play tap, loaded or started sim, and recording, so a slow sandbox search never replaces a newer run. */
+let builds = 0;
+
 function load(next: FeedItem, watchOnly = false): void {
+  builds++;
   stopRecording(false);
   item = next;
   lastKind = next.spec.kind;
@@ -204,6 +211,7 @@ function load(next: FeedItem, watchOnly = false): void {
   picked = null;
   el.result.hidden = true;
   el.submitSheet.hidden = true;
+  el.shareDay.hidden = true;
   setUpsell(null);
   renderer.look = next.sample?.kind === 'skins' ? cleanLook(next.sample.skin, next.sample.trail) : ownLook();
   el.tag.hidden = !next.tag;
@@ -220,6 +228,8 @@ function showPick(): void {
   phase = 'pick';
   el.skip.hidden = true;
   el.pickTitle.textContent = pickPrompt(item.preview);
+  // A challenge link: the friend's pick stays hidden until the result, so it can't be copied.
+  el.pickNote.hidden = !item.challenge;
   el.options.classList.toggle('two', !isContest(item.spec.kind));
   el.options.replaceChildren(
     ...pickOptions(item.preview).map((o) => {
@@ -284,6 +294,7 @@ function fitOptionLabels(): void {
 }
 
 function start(): void {
+  builds++;
   synth.unlock();
   synth.setMuted(!store.settings.sound);
   el.pick.hidden = true;
@@ -311,8 +322,8 @@ function showCard(): void {
     recordPick(won, pts, item.dailyKey);
     resultHaptic(won);
     if (won) {
-      el.resultBig.textContent = `You called it! +${pts} ★`;
-      el.resultSub.textContent = store.stats.streak > 1 ? `🔥 ${store.stats.streak} in a row` : resultLine();
+      el.resultBig.textContent = t('res.called', { pts });
+      el.resultSub.textContent = store.stats.streak > 1 ? t('res.inARow', { n: store.stats.streak }) : resultLine();
       // A right call is the happiest moment in the app: ask on the second in a row or the third win
       // overall (three in a row was too rare to reach). The native side limits how often it shows,
       // and Apple and Google cap it again. Wait for the card to settle before the prompt.
@@ -320,23 +331,25 @@ function showCard(): void {
     } else {
       const mine = opts.find((o) => o.key === picked)?.label ?? picked;
       const g = guessLine(sim);
-      el.resultBig.textContent = 'Not this time';
+      el.resultBig.textContent = t('res.miss');
       el.resultSub.textContent = g
-        ? `It was ${sim.spec.kind === 'grow' ? `${g.value} bounces` : `${g.value.toFixed(1)} s`}. You said ${mine}.`
-        : `${winnerLabel} won. You picked ${mine}.`;
+        ? sim.spec.kind === 'grow' ? t('res.wasBounces', { v: g.value, mine }) : t('res.wasSeconds', { v: g.value.toFixed(1), mine })
+        : t('res.won', { winner: winnerLabel, mine });
     }
   } else {
     recordWatch(item.dailyKey);
     el.resultBig.textContent = r.headline;
     el.resultSub.textContent = resultLine();
   }
+  if (item.challenge) el.resultSub.textContent = challengeLine(item.challenge, picked, key);
   updateScore();
+  showDayDone();
   const s = item.sample;
   if (s?.kind === 'skins' && !has('skins')) {
     const skin = SKINS.find((x) => x.id === s.skin)?.name, trail = TRAILS.find((x) => x.id === s.trail)?.name;
-    setUpsell(`That was ${skin} balls with a ${trail} trail.`, 'Skins & Trails', 'skins');
+    setUpsell(t('up.skin', { skin: skin ?? '', trail: trail ?? '' }), t('x.skins'), 'skins');
   } else if (s?.kind === 'melodies' && !has('melodies')) {
-    setUpsell(`${MELODIES[item.spec.melody].name} is from the`, 'Melody Pack', 'melodies');
+    setUpsell(t('up.melody', { melody: MELODIES[item.spec.melody].name }), t('x.melodies'), 'melodies');
   }
   el.result.hidden = false;
 }
@@ -349,16 +362,52 @@ function setUpsell(text: string | null, name = '', focus: ProductId | null = nul
   el.upsell.onclick = () => showShop(focus);
 }
 
+/** The day of the daily sim on screen, once its three dailies are all played (null otherwise). */
+function finishedDay(): string | null {
+  const date = item.dailyKey?.split('#')[0];
+  return date && dayComplete(store.days[date]) ? date : null;
+}
+
+/** On a daily's result card, once that day's three are played: the day's squares and a button to share them. */
+function showDayDone(): void {
+  const date = finishedDay();
+  el.shareDay.hidden = !date;
+  if (!date) return;
+  el.shareDay.replaceChildren(dayButton(date, t('day.done')));
+  el.shareDay.setAttribute('aria-label', dayLabel(date));
+}
+
+/** What the day button says to a screen reader, instead of reading out each colored square. */
+function dayLabel(date: string): string {
+  return t('day.aria', { n: store.days[date].called });
+}
+
+/** "Daily done 🟩🟩🟥 Share", built from text nodes. */
+function dayButton(date: string, label: string): DocumentFragment {
+  const f = document.createDocumentFragment();
+  f.append(node('span', '', label), node('span', 'squares', dayRow(store.days[date])), node('b', '', t('day.share')));
+  return f;
+}
+
+async function shareDay(date: string): Promise<void> {
+  const log = store.days[date];
+  if (!dayComplete(log)) return;
+  tapHaptic();
+  const res = await shareLink(dayShareText(date, log, dailyStreak(date)), SHARE_BASE);
+  if (res === 'copied') toast(t('t.resultCopied'));
+  else if (res === 'failed') toast(t('t.shareFailed'));
+}
+
 function resultLine(): string {
   const r = sim.result!;
-  const t = `${r.seconds.toFixed(1)} s`;
+  const secs = `${r.seconds.toFixed(1)} s`;
   switch (sim.spec.kind) {
-    case 'escape': return `${r.bounces} bounces · ${t}`;
-    case 'grow': return r.completed === false ? `Didn't fill the ring · ${t}` : `Filled in ${t}`;
-    case 'multiply': return `${sim.balls.length} balls in ${t}`;
-    case 'blocks': return `${sim.balls.length} balls · ${t}`;
-    case 'race': return `${t} · ${sim.teams.length} marbles`;
-    default: return `${t} · ${sim.teams.length} balls`;
+    case 'escape': return t('line.escape', { b: r.bounces, t: secs });
+    case 'grow': return r.completed === false ? t('line.notFilled', { t: secs }) : t('line.filled', { t: secs });
+    case 'multiply': return t('line.multiply', { n: sim.balls.length, t: secs });
+    case 'blocks': return t('line.balls', { n: sim.balls.length, t: secs });
+    case 'race': return t('line.race', { n: sim.teams.length, t: secs });
+    default: return t('line.balls', { n: sim.teams.length, t: secs });
   }
 }
 
@@ -367,16 +416,20 @@ function shareUrl(): string {
   return `${base}?${specToParams(item.spec).toString()}`;
 }
 
+/**
+ * Shares the sim. After a pick, the link carries it as a challenge: whoever opens it picks without seeing it, then
+ * finds out who called it. Neither the text nor the link says what you picked or whether you were right.
+ */
 async function share(): Promise<void> {
-  const key = winningKey(sim);
-  const label = pickOptions(sim).find((o) => o.key === key)?.label;
-  let text = isContest(item.spec.kind) ? 'Can you guess the winner? 👀' : 'Over or under? Guess before you watch 👀';
-  if (picked && picked === key && label) {
-    text = isContest(item.spec.kind) ? `I called it: ${label} won 🔥 Can you?` : `I called it: ${label} 🔥 Can you?`;
+  let text = isContest(item.spec.kind) ? t('share.guess') : t('share.ou');
+  let url = shareUrl();
+  if (picked) {
+    text = t('share.challenge');
+    url += `&${CHALLENGE_PARAM}=${pickCode(item.spec, picked)}`;
   }
-  const res = await shareLink(text, shareUrl());
-  if (res === 'copied') toast('Link copied');
-  else if (res === 'failed') toast('Could not share');
+  const res = await shareLink(text, url);
+  if (res === 'copied') toast(t('t.linkCopied'));
+  else if (res === 'failed') toast(t('t.shareFailed'));
 }
 
 let toastTimer = 0;
@@ -427,7 +480,7 @@ async function saveVideo(): Promise<void> {
     await share();
   };
   if (!mime) {
-    await picture("This device can't record video, so here's a picture. The link replays the run.");
+    await picture(t('t.noVideo'));
     return;
   }
   synth.unlock();
@@ -436,11 +489,12 @@ async function saveVideo(): Promise<void> {
   try {
     rec = new VideoRecorder(canvas, synth.recordStream(), mime);
   } catch {
-    await picture("Video recording didn't start here, so here's a picture. The link replays the run.");
+    await picture(t('t.videoNoStart'));
     return;
   }
-  rec.onError = () => abortRecording('The video stopped recording. Try again in a moment.');
-  if (!store.settings.sound) toast('Sound is off, so the video will be silent');
+  rec.onError = () => abortRecording(t('t.videoStopped'));
+  if (!store.settings.sound) toast(t('t.silent'));
+  builds++;
   // Replay the run from the start onto the export canvas while recording it.
   sim = createSim(item.spec);
   renderer.reset();
@@ -470,15 +524,15 @@ function stopRecording(keep: boolean): void {
   void r.rec.stop().then(async (blob) => {
     r.canvas.remove();
     const res = await deliverFile(blob, `orbit-arena-${of.spec.kind}-${of.spec.seed}.${fileExtension(blob.type)}`);
-    if (res === 'saved') toast('Video saved');
-    else if (res === 'failed') toast('Could not save the video');
-    else if (res === 'unknown') toast("The app didn't confirm the video. Try again if it didn't open.", 3200);
+    if (res === 'saved') toast(t('t.videoSaved'));
+    else if (res === 'failed') toast(t('t.videoFailed'));
+    else if (res === 'unknown') toast(t('t.videoUnknown'), 3200);
     if ((res === 'shared' || res === 'saved') && !has('hd') && item === of) {
-      setUpsell('Saved in 720p with the watermark. 1080p, no watermark or end card:', 'HD Export', 'hd');
+      setUpsell(t('up.hd'), t('x.hd'), 'hd');
     }
   }, () => {
     r.canvas.remove();
-    toast('Could not save the video');
+    toast(t('t.videoFailed'));
   });
 }
 
@@ -537,12 +591,9 @@ function showShop(focus: ProductId | null = null): void {
   });
 }
 
-/** Counts Play taps in the sandbox, so only the latest one's sim loads. */
-let builds = 0;
-
 function playBuilt({ spec, fit }: BuildResult): void {
   setPanel(el.builder, false);
-  toast('Setting up your sim…');
+  toast(t('t.settingUp'));
   const build = ++builds;
   // Let the toast paint before the seed search (in a worker where possible, see app/background.ts).
   setTimeout(async () => {
@@ -554,12 +605,12 @@ function playBuilt({ spec, fit }: BuildResult): void {
       if (build !== builds) return;
       seed = found.seed;
       preview = found.sim;
-      if (!found.fits) toast('No run fit the time window with these settings, so here is the closest one', 3000);
+      if (!found.fits) toast(t('t.noFit'), 3000);
     } else {
       preview = dryRun({ ...spec, seed });
     }
     const full: Spec = { ...spec, seed };
-    load({ spec: full, title: defaultTitle(full), tag: 'YOUR SIM', preview }, true);
+    load({ spec: full, title: defaultTitle(full), tag: t('tag.yours'), preview }, true);
   }, 30);
 }
 
@@ -635,8 +686,8 @@ function updateScore(): void {
   const s = store.stats;
   el.stats.replaceChildren(
     ...([
-      [s.points, 'points'], [s.streak, 'streak'], [s.best, 'best streak'],
-      [s.picks, 'picks'], [s.wins, 'called it'], [`${winRate()}%`, 'win rate'],
+      [s.points, t('st.points')], [s.streak, t('st.streak')], [s.best, t('st.best')],
+      [s.picks, t('st.picks')], [s.wins, t('st.wins')], [`${winRate()}%`, t('st.rate')],
     ] as const).map(([v, k]) => stat(v, k)),
   );
   updateDaily();
@@ -665,16 +716,23 @@ function updateDaily(): void {
   for (const { date, log: d } of week) {
     const cls = !d ? '' : d.played >= 3 ? (d.called === 3 ? 'perfect' : 'done') : 'part';
     const dot = node('span', `day ${cls}`.trim(), date.slice(8));
-    dot.title = `${date}: ${d ? `${d.called}/3 called` : 'not played'}`;
+    dot.title = d ? t('st.dayTip', { date, n: d.called }) : t('st.notPlayed', { date });
     days.append(dot);
   }
   const stats = node('div', 'stats');
   stats.append(
-    stat(log ? `${log.called}/${log.played}` : '0/0', 'today'),
-    stat(streak, 'day streak'),
-    stat(log ? log.points : 0, 'points today'),
+    stat(log ? `${log.called}/${log.played}` : '0/0', t('st.today')),
+    stat(streak, t('st.dayStreak')),
+    stat(log ? log.points : 0, t('st.pointsToday')),
   );
-  const parts: HTMLElement[] = [node('p', 'small', 'Three new sims every day, the same for everyone.'), stats, days];
+  const parts: HTMLElement[] = [node('p', 'small', t('st.dailyIntro')), stats, days];
+  if (dayComplete(log)) {
+    const btn = node('button', 'day-done');
+    btn.append(dayButton(today, t('day.today')));
+    btn.setAttribute('aria-label', dayLabel(today));
+    btn.addEventListener('click', () => void shareDay(today));
+    parts.push(btn);
+  }
   const best = bestDays(5);
   if (best.length) {
     const ol = node('ol', 'best');
@@ -683,14 +741,14 @@ function updateDaily(): void {
       li.append(node('span', '', `${i + 1}. ${date}`), node('b', '', `${d.called}/3 · ★ ${d.points}`));
       ol.append(li);
     });
-    parts.push(node('h4', '', 'Your best days'), ol);
+    parts.push(node('h4', '', t('st.bestDays')), ol);
   }
   el.daily.replaceChildren(...parts);
 }
 
 function updateSound(): void {
   el.sound.innerHTML = store.settings.sound ? ICON_SOUND : ICON_MUTE;
-  el.sound.setAttribute('aria-label', store.settings.sound ? 'Sound on' : 'Sound off');
+  el.sound.setAttribute('aria-label', store.settings.sound ? t('a.soundOn') : t('a.soundOff'));
   el.optSound.checked = store.settings.sound;
   synth.setMuted(!store.settings.sound);
 }
@@ -772,11 +830,15 @@ function wire(): void {
   el.replay.addEventListener('click', () => load(item, true));
   el.next.addEventListener('click', () => load(nextItem()));
   el.share.addEventListener('click', () => void share());
+  el.shareDay.addEventListener('click', () => {
+    const date = finishedDay();
+    if (date) void shareDay(date);
+  });
   el.video.addEventListener('click', () => void saveVideo());
   el.recCancel.addEventListener('click', () => abortRecording());
   // A recording can't keep up in the background (no frames are drawn), so leaving the app cancels it.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) abortRecording('Video cancelled because the app was in the background.');
+    if (document.hidden) abortRecording(t('t.videoBg'));
     else {
       catchUpDay();
       updateScore();
@@ -792,15 +854,15 @@ function wire(): void {
   el.copyYaml.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(el.yaml.textContent ?? '');
-      toast('Spec copied. Paste it in a comment or DM to @orbit_arena');
+      toast(t('t.specCopied'));
     } catch {
-      toast('Could not copy');
+      toast(t('t.copyFailed'));
     }
   });
   el.shareSim.addEventListener('click', async () => {
     const who = cleanCredit(el.credit.value);
-    const res = await shareLink(`My Orbit Arena sim${who ? ` by ${who}` : ''} 🌀 Feature it?`, shareUrl());
-    if (res === 'copied') toast('Link copied');
+    const res = await shareLink(who ? t('share.simBy', { who }) : t('share.sim'), shareUrl());
+    if (res === 'copied') toast(t('t.linkCopied'));
   });
   el.submitClose.addEventListener('click', () => {
     el.submitSheet.hidden = true;
@@ -841,6 +903,8 @@ function wire(): void {
 }
 
 async function boot(): Promise<void> {
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+  applyStatic(document);
   initShop();
   await loadStore();
   applyLook();
@@ -852,7 +916,7 @@ async function boot(): Promise<void> {
   updateScore();
   updateSound();
   // The app couldn't write to the device's storage (it's full, say): progress since then may not last.
-  onSaveFailed(() => toast("Couldn't save on this device. Free up some space so your progress is kept.", 3600));
+  onSaveFailed(() => toast(t('t.saveFailed'), 3600));
   // Another tab saved: show its score and settings here too.
   onStoreSync(() => {
     updateScore();

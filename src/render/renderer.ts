@@ -10,6 +10,7 @@ import { paddleEnds, ringEdgeAngles, type Ring } from '../sim/physics';
 import { flagSprite } from './flags';
 import { placeLabels, type LabelBox } from './labels';
 import { CLASSIC, type Look } from './looks';
+import { t } from '../i18n';
 
 export const FONT = '"Saira Semi Condensed", "Bahnschrift", "Barlow", system-ui, sans-serif';
 const BG = '#07080e';
@@ -402,12 +403,13 @@ export class Renderer {
     roundRect(ctx, CX - 230, 342, 460, 70, 24);
     ctx.fill();
     ctx.stroke();
-    this.text('START ORDER HIDDEN', CX, 390, `600 30px ${FONT}`, 'rgba(255,255,255,0.75)');
+    this.text(t('r.startHidden'), CX, 390, `600 30px ${FONT}`, 'rgba(255,255,255,0.75)');
   }
 
   private drawBalls(sim: Sim, time: number): void {
     const ctx = this.ctx;
-    const solo = sim instanceof EscapeSim || sim instanceof GrowSim;
+    // One ball on its own (escape, grow) gets a glow; a breakout has several.
+    const solo = (sim instanceof EscapeSim || sim instanceof GrowSim) && sim.balls.length === 1;
     const crowd = sim.balls.length > 40;
     // Trails first so every ball sits on top of every trail.
     for (const b of sim.balls) {
@@ -470,7 +472,10 @@ export class Renderer {
         ctx.stroke();
       }
       if (skin === 'planet') this.planetBand(b.x, b.y, b.r, true);
-      if (sim.labels && b.live) {
+      // No label for a ball that has left the frame (a breakout's losers fall away after the result): the label
+      // layout would otherwise pin its name to the frame's edge.
+      const onScreen = b.y - b.r < H && b.y + b.r > 0 && b.x + b.r > 0 && b.x - b.r < W;
+      if (sim.labels && b.live && onScreen) {
         tags.push({ id: b.id, text: team.name, x: b.x, y: b.y, r: b.r, color: team.flag ? '#ffffff' : team.color });
       }
     }

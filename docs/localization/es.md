@@ -29,7 +29,7 @@ Simulaciones de física satisfactorias que puedes jugar. Elige un color, un paí
 países,batalla,pelota,escapar,rebote,anillo,adivina,ganador,asmr,satisfactorio,física,simulador
 ```
 
-**Description** (1259 of 4000)
+**Description** (1223 of 4000)
 
 ```
 Adivina el ganador y luego míralo en acción.
@@ -44,8 +44,6 @@ Orbit Arena convierte simulaciones de física satisfactorias en un juego. Antes 
 - Funciona sin conexión, sin cuenta, sin anuncios y sin rastreo
 
 Extras opcionales, de pago único: exportación en HD sin marca de agua, aspectos de bola y efectos de estela, un paquete con más melodías clásicas y hasta 200 simulaciones guardadas. Nunca cambian las elecciones ni los puntos.
-
-El texto del juego está en inglés.
 ```
 
 ## Google Play
@@ -62,7 +60,7 @@ Orbit Arena: Juego de Canicas
 Carrera de canicas, escape de pelota y batalla de banderas. ¡Elige al ganador!
 ```
 
-**Full description** (1259 of 4000)
+**Full description** (1223 of 4000)
 
 ```
 Adivina el ganador y luego míralo en acción.
@@ -77,8 +75,6 @@ Orbit Arena convierte simulaciones de física satisfactorias en un juego. Antes 
 • Funciona sin conexión, sin cuenta, sin anuncios y sin rastreo
 
 Extras opcionales, de pago único: exportación en HD sin marca de agua, aspectos de bola y efectos de estela, un paquete con más melodías clásicas y hasta 200 simulaciones guardadas. Nunca cambian las elecciones ni los puntos.
-
-El texto del juego está en inglés.
 ```
 
 ## In-app purchases (both stores)

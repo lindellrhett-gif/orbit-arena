@@ -1,6 +1,7 @@
 // The Extras screen: the one-time unlocks (bought through Apple or Google Play in the apps, shown locked on the web), the skin
 // and trail picker with a live preview, and Restore Purchases. Locked skins can be previewed but not used.
 
+import { t } from '../i18n';
 import { SKINS, TRAILS, type Look, cleanLook } from '../render/looks';
 import { Renderer } from '../render/renderer';
 import { CX, CY, R0, type Sim, createSim } from '../sim/sim';
@@ -60,11 +61,11 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     const status = await buy(id);
     busy = null;
     redrawOpen?.();
-    if (status === 'bought') hooks.toast(`${name} unlocked. Thank you!`, 2600);
-    else if (status === 'pending') hooks.toast('Waiting for approval. It unlocks once the purchase is approved.', 3600);
-    else if (status === 'failed') hooks.toast("The purchase didn't go through. You weren't charged.", 3200);
+    if (status === 'bought') hooks.toast(t('x.bought', { name }), 2600);
+    else if (status === 'pending') hooks.toast(t('x.pending'), 3600);
+    else if (status === 'failed') hooks.toast(t('x.failed'), 3200);
     else if (status === 'unknown' || status === 'unavailable') {
-      hooks.toast(`No answer from ${STORE.name} yet. If the purchase went through, it unlocks on its own.`, 3600);
+      hooks.toast(t('x.noAnswer', { store: STORE.name }), 3600);
     }
   };
 
@@ -75,15 +76,15 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     busy = null;
     redrawOpen?.();
     if (status === 'restored') {
-      hooks.toast(shop.owned.size ? 'Purchases restored' : `No purchases to restore on this ${STORE.account}`, 2600);
-    } else hooks.toast(`Couldn't reach ${STORE.name}. Try again in a moment.`, 3000);
+      hooks.toast(shop.owned.size ? t('x.restored') : t('x.nothingToRestore', { account: STORE.account }), 2600);
+    } else hooks.toast(t('x.unreachable', { store: STORE.name }), 3000);
   };
 
   const header = () => {
     const h = el('div', 'panel-head');
-    h.append(el('h2', '', 'Extras'));
+    h.append(el('h2', '', t('x.title')));
     const x = el('button', 'icon', '✕');
-    x.setAttribute('aria-label', 'Close');
+    x.setAttribute('aria-label', t('btn.close'));
     x.onclick = close;
     h.append(x);
     return h;
@@ -105,30 +106,32 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
       ANDROID_APP_URL && link('Android', ANDROID_APP_URL),
     ].filter((a): a is HTMLAnchorElement => Boolean(a));
     if (canBuy()) {
-      p.textContent = `One-time purchases through ${STORE.by}. They change looks and what you can make, never picks or points.`;
+      p.textContent = t('x.intro', { by: STORE.by });
     } else if (apps.length) {
-      p.append('Extras are sold in the Orbit Arena app. Get it for ');
-      apps.forEach((a, i) => p.append(...(i ? [' or ', a] : [a])));
-      p.append('.');
+      // The sentence has the links in the middle: split it around the {apps} placeholder.
+      const [before, after = ''] = t('x.getApp').split('{apps}');
+      p.append(before);
+      apps.forEach((a, i) => p.append(...(i ? [t('x.or'), a] : [a])));
+      p.append(after);
     } else {
-      p.textContent = 'Extras are coming soon in the Orbit Arena app. Everything else here is free.';
+      p.textContent = t('x.soon');
     }
     return p;
   };
 
   const buyButton = (id: ProductId): HTMLButtonElement => {
     if (owns(id)) {
-      const b = el('button', 'price owned', '✓ Owned');
+      const b = el('button', 'price owned', t('x.owned'));
       b.disabled = true;
       return b;
     }
     if (!canBuy()) {
-      const b = el('button', 'price', 'In the app');
+      const b = el('button', 'price', t('x.inApp'));
       b.disabled = true;
       return b;
     }
     const price = shop.prices[id];
-    const b = el('button', 'price', busy === id ? '…' : price ?? (shop.ready ? 'Unavailable' : 'Loading…'));
+    const b = el('button', 'price', busy === id ? '…' : price ?? (shop.ready ? t('x.unavailable') : t('x.loading')));
     b.disabled = busy !== null || !price;
     b.onclick = () => void purchase(id);
     return b;
@@ -140,12 +143,12 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
     const full = PRODUCTS[0].blurb;
     if (adds.length === 4) return full;
     const names = adds.map((u) => PRODUCTS.find((p) => p.id === u)!.name);
-    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-    let text = `Adds ${list}, the ${names.length === 1 ? 'one' : names.length} you don't have yet.`;
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(t('x.sep'))}${t('x.and')}${names[names.length - 1]}`;
+    let text = names.length === 1 ? t('x.adds1', { list }) : t('x.addsN', { list, n: names.length });
     const all = shop.prices.everything ? priceValue(shop.prices.everything) : null;
     const parts = adds.map((u) => (shop.prices[u] ? priceValue(shop.prices[u]!) : null));
     if (all !== null && parts.every((v) => v !== null) && parts.reduce<number>((a, v) => a + v!, 0) <= all) {
-      text += names.length === 1 ? ' Buying it on its own costs less.' : ' Buying them one by one costs less.';
+      text += names.length === 1 ? t('x.cheaper1') : t('x.cheaperN');
     }
     return text;
   };
@@ -158,7 +161,7 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
       const name = el('b', '', p.name);
       const bundle = p.id === 'everything' && !owns('everything') && canBuy();
       const saving = bundle ? bundleSaving(shop.prices, bundleAdds()) : null;
-      if (saving) name.append(' ', el('em', 'save', `Save ${saving}%`));
+      if (saving) name.append(' ', el('em', 'save', t('x.save', { n: saving })));
       text.append(name, el('span', '', bundle ? everythingBlurb() : p.blurb));
       row.append(text, buyButton(p.id));
       list.append(row);
@@ -195,15 +198,15 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
 
   const looks = () => {
     const sec = el('section', 'panel-sec');
-    sec.append(el('h3', '', 'Skins & trails'));
+    sec.append(el('h3', '', t('x.looks')));
     const wrap = el('div', 'look');
     const pickers = el('div', 'look-pickers');
     pickers.append(
-      chips('Ball', SKINS, preview.skin, (id) => setLook(cleanLook(id, preview.trail))),
-      chips('Trail', TRAILS, preview.trail, (id) => setLook(cleanLook(preview.skin, id))),
+      chips(t('x.ball'), SKINS, preview.skin, (id) => setLook(cleanLook(id, preview.trail))),
+      chips(t('x.trail'), TRAILS, preview.trail, (id) => setLook(cleanLook(preview.skin, id))),
     );
     if (!has('skins') && (preview.skin !== 'classic' || preview.trail !== 'classic')) {
-      pickers.append(el('p', 'hint', 'Preview only. Unlock Skins & Trails to use it in every sim.'));
+      pickers.append(el('p', 'hint', t('x.previewOnly')));
     }
     wrap.append(frame, pickers);
     sec.append(wrap);
@@ -213,13 +216,13 @@ export function openShop(root: HTMLElement, focus: ProductId | null, hooks: Shop
   const footer = () => {
     const f = el('section', 'panel-sec');
     if (canBuy()) {
-      const r = el('button', 'link', busy === 'restore' ? 'Restoring…' : 'Restore purchases');
+      const r = el('button', 'link', busy === 'restore' ? t('x.restoring') : t('x.restore'));
       r.disabled = busy !== null;
       r.onclick = () => void restoreAll();
       f.append(r);
     }
     f.append(
-      el('p', 'small', 'Shared sims always play in full for everyone, extras or not. Points stay a score: they can\'t be bought.'),
+      el('p', 'small', t('x.footer')),
     );
     return f;
   };

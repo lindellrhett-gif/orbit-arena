@@ -52,7 +52,7 @@ async function open(query, { native = false } = {}) {
 const CAPTIONS_BY_LANG = {
   en: {
     '1-pick': ['Pick the winner', 'Marble races, flag battles & more'],
-    '2-race': ['Marble races', '7 kinds of satisfying sims'],
+    '2-race': ['Marble races', '8 kinds of satisfying sims'],
     '3-escape': ['Ball escape', 'Every bounce plays a melody'],
     '4-result': ['Country flag battles', 'Keep your streak: 3 new sims a day'],
     '5-build': ['Make satisfying videos', 'Build a sim, save it, share it'],
@@ -60,7 +60,7 @@ const CAPTIONS_BY_LANG = {
   },
   ja: {
     '1-pick': ['勝者を予想しよう', 'マーブルレースや国旗バトル'],
-    '2-race': ['マーブルレース', '7種類の気持ちいいシミュレーション'],
+    '2-race': ['マーブルレース', '8種類の気持ちいいシミュレーション'],
     '3-escape': ['リングから脱出できる？', '跳ねるたびにメロディが鳴る'],
     '4-result': ['国旗バトル', '連続正解をつなげよう'],
     '5-build': ['自分だけのシムを作ろう', '動画で保存して、どこでもシェア'],
@@ -68,7 +68,7 @@ const CAPTIONS_BY_LANG = {
   },
   es: {
     '1-pick': ['Elige al ganador', 'Canicas, banderas y más'],
-    '2-race': ['Carrera de canicas', '7 tipos de simulaciones satisfactorias'],
+    '2-race': ['Carrera de canicas', '8 tipos de simulaciones satisfactorias'],
     '3-escape': ['¿Podrá escapar?', 'Cada rebote toca una melodía'],
     '4-result': ['Batalla de banderas', 'Mantén tu racha cada día'],
     '5-build': ['Crea tu simulación', 'Guarda el video y compártelo donde quieras'],

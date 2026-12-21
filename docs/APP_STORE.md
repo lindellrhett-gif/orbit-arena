@@ -151,7 +151,7 @@ Sound plays with the silent switch on, by design: the bounce notes are the point
 
 4. External services: Apple StoreKit for in-app purchases, nothing else. The game runs fully on the device and works offline; it has no server, no analytics, no ads, no sign-in and no AI services. It collects no personal data. Shared links point to our web version of the game on GitHub Pages; links to our YouTube, TikTok and Instagram pages open in Safari.
 
-5. Regions: the app works the same in all regions. Prices come from the App Store for the user's storefront. The app is in English.
+5. Regions: the app works the same in all regions. Prices come from the App Store for the user's storefront. The app is in English, Japanese, Spanish and Portuguese (Brazil) and follows the device language.
 
 6. Regulated industry / third-party material: not applicable. The melodies are public-domain compositions arranged and synthesized in the app. Country flags (from the open-source flag-icons set, MIT license) are used only to identify countries in the flag battles. Licenses are listed in the app's licenses page. There is no user-generated content shown to other users: shared sims are just game settings encoded in a link, with no free text.
 ```
