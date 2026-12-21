@@ -194,7 +194,7 @@ function nextItem(): FeedItem {
   return next;
 }
 
-/** Goes up with every sandbox Play tap, loaded sim and recording, so a slow sandbox search never replaces a newer run. */
+/** Goes up with every sandbox Play tap, loaded or started sim, and recording, so a slow sandbox search never replaces a newer run. */
 let builds = 0;
 
 function load(next: FeedItem, watchOnly = false): void {
@@ -294,6 +294,7 @@ function fitOptionLabels(): void {
 }
 
 function start(): void {
+  builds++;
   synth.unlock();
   synth.setMuted(!store.settings.sound);
   el.pick.hidden = true;

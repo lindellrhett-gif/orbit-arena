@@ -33,6 +33,23 @@ describe('in-app languages', () => {
     }
   });
 
+  it('keeps every sim title inside the frame', () => {
+    // The renderer draws up to two lines, at 74 px, or 60 px when a line is over 22 characters (Renderer.drawTitle).
+    // Full-width characters are as wide as the font size; the others average about half.
+    for (const l of LANGS) {
+      setLang(l);
+      for (const k of KEYS.filter((k) => k.startsWith('title.'))) {
+        const lines = t(k, { n: 12 }).split('\n');
+        expect(lines.length, `${l} ${k}`).toBeLessThanOrEqual(2);
+        const size = lines.some((s) => s.length > 22) ? 60 : 74;
+        for (const s of lines) {
+          const width = [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0x2fff ? size : size / 2), 0);
+          expect(width, `${l} ${k}: ${s}`).toBeLessThanOrEqual(1080);
+        }
+      }
+    }
+  });
+
   it('names countries and colors in the language', () => {
     expect(countryName('us')).toBe('USA');
     setLang('ja');
