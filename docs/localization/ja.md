@@ -5,16 +5,16 @@ Paste each block as is. Character counts are shown next to each limit.
 
 ## App Store
 
-**Name** (23 of 30)
+**Name** (20 of 30; from 0.3.8)
 
 ```
-Orbit Arena: 物理シミュレーション
+Orbit Arena: マーブルレース
 ```
 
-**Subtitle** (13 of 30)
+**Subtitle** (10 of 30; from 0.3.8)
 
 ```
-ボールとビー玉の爽快レース
+国旗バトルと勝敗予想
 ```
 
 **Promotional text** (70 of 170)
@@ -23,10 +23,10 @@ Orbit Arena: 物理シミュレーション
 遊べる、見ていて気持ちいい物理シミュレーション。色・国・ビー玉を選んでレースを見守ろう。ボールが跳ねるたびにクラシックのメロディが鳴ります。
 ```
 
-**Keywords** (81 of 100; from 0.3.6)
+**Keywords** (76 of 100; from 0.3.8)
 
 ```
-マーブルレース,国旗バトル,国旗,国当て,色当て,勝敗予想,リング,回転,重力,物理演算,ASMR,メロディ,シミュレーター,気持ちいい,スロープ,ブラックホール
+物理シミュレーション,物理演算,ビー玉,ボール,国旗,国当て,色当て,リング,回転,重力,ASMR,メロディ,気持ちいい,スロープ,ブラックホール,爽快
 ```
 
 **Description** (515 of 4000)
@@ -50,16 +50,16 @@ Orbit Arena は、見ていて気持ちいい物理シミュレーションを�
 
 ## Google Play
 
-**App name** (23 of 30)
+**App name** (20 of 30; from 0.3.8)
 
 ```
-Orbit Arena: 物理シミュレーション
+Orbit Arena: マーブルレース
 ```
 
-**Short description** (37 of 80)
+**Short description** (37 of 80; from 0.3.8)
 
 ```
-ボールとビー玉の爽快レース。勝者を予想しよう。跳ねるたびにメロディが鳴る！
+マーブルレースと国旗バトル。勝者を予想しよう。跳ねるたびにメロディが鳴る！
 ```
 
 **Full description** (515 of 4000)

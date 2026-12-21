@@ -1,6 +1,7 @@
 // App Store screenshots at the 6.9-inch size (1320x2868): npm run build && node scripts/store-screens.mjs [outDir]
 // Each shot is taken plain into [outDir]/raw, then framed under a caption into [outDir] (the ones to upload). The
-// caption is what search shoppers read: the first three shots show in search results.
+// caption is what search shoppers read: the first three shots show in search results, and Apple reads caption
+// text for search too, so captions lead with the words people search (marble race, flag battle, ball escape).
 // A 440x956 phone at 3x with the iPhone's safe areas added by hand (Chromium has no notch). The Extras shot runs
 // the page as the app does, with example prices, so the cards show prices rather than "In the app".
 // Google Play: node scripts/store-screens.mjs screens/play/phone android  (1080x1920, 9:16: Play allows at most
@@ -50,26 +51,26 @@ async function open(query, { native = false } = {}) {
 // video and two shots), so those carry the hook in the shopper's own language.
 const CAPTIONS_BY_LANG = {
   en: {
-    '1-pick': ['Pick the winner', 'Then watch the physics decide'],
-    '2-race': ['Races & flag battles', '7 kinds of satisfying sims'],
-    '3-escape': ['Can it escape?', 'Every bounce plays a melody'],
-    '4-result': ['Keep your streak', '3 new daily sims for everyone'],
-    '5-build': ['Build your own sim', 'Save the video and share it anywhere'],
+    '1-pick': ['Pick the winner', 'Marble races, flag battles & more'],
+    '2-race': ['Marble races', '7 kinds of satisfying sims'],
+    '3-escape': ['Ball escape', 'Every bounce plays a melody'],
+    '4-result': ['Country flag battles', 'Keep your streak: 3 new sims a day'],
+    '5-build': ['Make satisfying videos', 'Build a sim, save it, share it'],
     '6-extras': ['No ads. No account.', 'Optional one-time extras'],
   },
   ja: {
-    '1-pick': ['勝者を予想しよう', 'あとは物理におまかせ'],
-    '2-race': ['レース＆国旗バトル', '7種類の気持ちいいシミュレーション'],
+    '1-pick': ['勝者を予想しよう', 'マーブルレースや国旗バトル'],
+    '2-race': ['マーブルレース', '7種類の気持ちいいシミュレーション'],
     '3-escape': ['リングから脱出できる？', '跳ねるたびにメロディが鳴る'],
-    '4-result': ['連続正解をつなげよう', '毎日3つの新しいデイリーシム'],
+    '4-result': ['国旗バトル', '連続正解をつなげよう'],
     '5-build': ['自分だけのシムを作ろう', '動画で保存して、どこでもシェア'],
     '6-extras': ['広告なし・登録不要', '追加コンテンツは買い切り'],
   },
   es: {
-    '1-pick': ['Elige al ganador', 'Y mira cómo decide la física'],
-    '2-race': ['Carreras y banderas', '7 tipos de simulaciones satisfactorias'],
+    '1-pick': ['Elige al ganador', 'Canicas, banderas y más'],
+    '2-race': ['Carrera de canicas', '7 tipos de simulaciones satisfactorias'],
     '3-escape': ['¿Podrá escapar?', 'Cada rebote toca una melodía'],
-    '4-result': ['Mantén tu racha', '3 simulaciones diarias nuevas para todos'],
+    '4-result': ['Batalla de banderas', 'Mantén tu racha cada día'],
     '5-build': ['Crea tu simulación', 'Guarda el video y compártelo donde quieras'],
     '6-extras': ['Sin anuncios. Sin cuenta.', 'Extras opcionales de pago único'],
   },

@@ -5,16 +5,16 @@ Paste each block as is. Character counts are shown next to each limit.
 
 ## App Store
 
-**Name** (21 of 30)
+**Name** (19 of 30; from 0.3.8)
 
 ```
-Orbit Arena: 물리 시뮬레이션
+Orbit Arena: 구슬 레이스
 ```
 
-**Subtitle** (17 of 30)
+**Subtitle** (19 of 30; from 0.3.8)
 
 ```
-공과 구슬 레이스, 승자 맞히기
+국기 배틀, 공 탈출, 승자 맞히기
 ```
 
 **Promotional text** (77 of 170)
@@ -23,10 +23,10 @@ Orbit Arena: 물리 시뮬레이션
 직접 즐기는 만족스러운 물리 시뮬레이션. 색, 나라, 구슬 중 하나를 고르고 경기를 지켜보세요. 공이 튈 때마다 클래식 멜로디가 울립니다.
 ```
 
-**Keywords** (47 of 100)
+**Keywords** (53 of 100; from 0.3.8)
 
 ```
-힐링,ASMR,탈출,링,색깔,배틀,국기,중력,멜로디,예측,만족,중독,구슬치기,킬링타임
+힐링,ASMR,링,색깔,나라,중력,멜로디,예측,만족,중독,구슬치기,킬링타임,물리,시뮬레이션,마블
 ```
 
 **Description** (597 of 4000)
@@ -50,16 +50,16 @@ Orbit Arena는 보기만 해도 만족스러운 물리 시뮬레이션을 게임
 
 ## Google Play
 
-**App name** (21 of 30)
+**App name** (19 of 30; from 0.3.8)
 
 ```
-Orbit Arena: 물리 시뮬레이션
+Orbit Arena: 구슬 레이스
 ```
 
-**Short description** (41 of 80)
+**Short description** (51 of 80; from 0.3.8)
 
 ```
-공과 구슬 레이스, 승자를 맞혀 보세요. 공이 튈 때마다 멜로디가 울려요.
+구슬 레이스, 공 탈출, 국기 배틀. 승자를 맞혀 보세요! 공이 튈 때마다 멜로디가 울려요.
 ```
 
 **Full description** (597 of 4000)

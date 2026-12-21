@@ -5,16 +5,16 @@ Paste each block as is. Character counts are shown next to each limit.
 
 ## App Store
 
-**Name** (16 of 30)
+**Name** (16 of 30; from 0.3.8)
 
 ```
-Orbit Arena：物理模擬
+Orbit Arena：彈珠競速
 ```
 
-**Subtitle** (10 of 30)
+**Subtitle** (13 of 30; from 0.3.8)
 
 ```
-療癒的彈珠與小球競速
+國旗對戰・小球逃脫・猜贏家
 ```
 
 **Promotional text** (43 of 170)
@@ -23,10 +23,10 @@ Orbit Arena：物理模擬
 可以玩的療癒物理模擬。選一個顏色、國家或彈珠，觀看比賽，每次彈跳都會奏出一段古典旋律。
 ```
 
-**Keywords** (44 of 100)
+**Keywords** (48 of 100; from 0.3.8)
 
 ```
-紓壓,ASMR,逃脫,圓環,顏色,對戰,國旗,重力,旋律,猜,解壓,放鬆,舒壓,打發時間
+紓壓,ASMR,圓環,顏色,國家,重力,旋律,解壓,放鬆,舒壓,打發時間,物理,模擬,療癒,彈跳
 ```
 
 **Description** (394 of 4000)
@@ -50,16 +50,16 @@ Orbit Arena 把療癒的物理模擬變成一款遊戲。每回合開始前，�
 
 ## Google Play
 
-**App name** (16 of 30)
+**App name** (16 of 30; from 0.3.8)
 
 ```
-Orbit Arena：物理模擬
+Orbit Arena：彈珠競速
 ```
 
-**Short description** (28 of 80)
+**Short description** (32 of 80; from 0.3.8)
 
 ```
-療癒的彈珠與小球競速。猜猜誰會贏，每次彈跳都是一段旋律。
+彈珠競速、小球逃脫、國旗對戰。猜猜誰會贏，每次彈跳都是一段旋律。
 ```
 
 **Full description** (394 of 4000)

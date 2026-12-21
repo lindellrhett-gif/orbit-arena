@@ -34,6 +34,12 @@ left out because it changes with every version.
   国旗バトル (flag battle), 勝敗予想 (guess who wins), 物理演算 (physics). Spanish adds pelota, the usual Mexican word
   for ball, and ganador (winner) in place of relajante and melodía. Check App Store Connect → Analytics → Sources by
   territory a week after 0.3.6 to see if taps per impression went up.
+- **0.3.8 name change (all languages).** The names used to say "physics simulator" in each language, which ranked
+  only for physics searches and sat beside school physics apps. From 0.3.8 each name carries the local word for
+  marble race (マーブルレース, Juego de Canicas, Bolinhas de Gude, Murmelrennen, 구슬 레이스, Course de billes,
+  彈珠競速) and the subtitle carries flag battle and ball escape. Words that moved into a name or subtitle left the
+  keyword field, and "physics" and "simulator" moved into it. Research behind it (2026-12-15): the "Orbit Arena
+  store keywords and competitors" doc. No native speaker has read these yet either.
 - **Description** keeps the English facts: up to 200 saved sims, points are only a score, no ads or account. It ends
   with one line saying the game's text is in English, since the app itself isn't translated yet. Delete that line
   once it is.
