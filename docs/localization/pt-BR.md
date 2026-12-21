@@ -29,7 +29,7 @@ Simulações de física satisfatórias para jogar. Escolha uma cor, um país ou 
 satisfatório,asmr,bola,quicar,escapar,anel,batalha,países,física,simulação,adivinhar,vencedor
 ```
 
-**Description** (1220 of 4000)
+**Description** (1187 of 4000)
 
 ```
 Adivinhe o vencedor e depois assista ao resultado.
@@ -44,8 +44,6 @@ Orbit Arena transforma simulações de física satisfatórias em um jogo. Antes 
 - Funciona offline, sem conta, sem anúncios e sem rastreamento
 
 Extras opcionais, com compra única: exportação em HD sem marca d'água, skins de bola e efeitos de rastro, um pacote com mais melodias clássicas e até 200 simulações salvas. Eles nunca mudam palpites nem pontos.
-
-O texto do jogo está em inglês.
 ```
 
 ## Google Play
@@ -62,7 +60,7 @@ Orbit Arena: Bolinhas de Gude
 Corrida de bolinhas, fuga da bola e batalha de bandeiras. Escolha o vencedor!
 ```
 
-**Full description** (1220 of 4000)
+**Full description** (1187 of 4000)
 
 ```
 Adivinhe o vencedor e depois assista ao resultado.
@@ -77,8 +75,6 @@ Orbit Arena transforma simulações de física satisfatórias em um jogo. Antes 
 • Funciona offline, sem conta, sem anúncios e sem rastreamento
 
 Extras opcionais, com compra única: exportação em HD sem marca d'água, skins de bola e efeitos de rastro, um pacote com mais melodias clássicas e até 200 simulações salvas. Eles nunca mudam palpites nem pontos.
-
-O texto do jogo está em inglês.
 ```
 
 ## In-app purchases (both stores)

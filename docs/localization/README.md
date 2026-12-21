@@ -40,9 +40,10 @@ left out because it changes with every version.
   彈珠競速) and the subtitle carries flag battle and ball escape. Words that moved into a name or subtitle left the
   keyword field, and "physics" and "simulator" moved into it. Research behind it (2026-12-15): the "Orbit Arena
   store keywords and competitors" doc. No native speaker has read these yet either.
-- **Description** keeps the English facts: up to 200 saved sims, points are only a score, no ads or account. It ends
-  with one line saying the game's text is in English, since the app itself isn't translated yet. Delete that line
-  once it is.
+- **Description** keeps the English facts: up to 200 saved sims, points are only a score, no ads or account. The
+  French, German, Korean and Chinese ones end with one line saying the game's text is in English. The app is in
+  Spanish, Portuguese and Japanese from 0.3.8, so theirs no longer have it. Delete it from the others once they are
+  translated too.
 - **Prices** aren't part of the text. Set them once in USD (Everything $4.99, HD Export $2.99, Skins & Trails
   $1.99, Melody Pack $0.99, Unlimited Slots $0.99) and each store converts them. `APP_STORE.md` and `PLAY_STORE.md`
   show the same prices.
