@@ -75,6 +75,11 @@ export function specToYaml(spec: Spec, credit: string, link: string): string {
     case 'blocks':
       lines.push('field_r: 290', 'block: 34', 'speed: 950', 'split_every: 15', 'max_balls: 6');
       break;
+    case 'breakout':
+      // Not in orbit.py yet: the closest it has is a multi-ring escape. The app link replays the real run.
+      lines.splice(1, 0, '# app kind: breakout (several balls, first out of every ring wins; not in orbit.py yet)');
+      lines.push(`rings: ${s.rings}`, `gap_deg: ${s.gap_deg}`, spin);
+      break;
   }
   const g = GRAVITY[spec.kind];
   if (s.gravity !== 1 && spec.kind === 'orbit') lines.push(`pull: ${Math.round(ORBIT_PULL * s.gravity)}`);

@@ -6,17 +6,20 @@ import { pickSeed, pickSeedWithin } from '../sim/seeds';
 import { type Sim, dryRun } from '../sim/sim';
 import { COLOR_NAMES, POPULAR_COUNTRIES, type Spec, contestants, defaultTitle, isContest } from '../sim/spec';
 import dailySeeds from '../data/daily.json';
+import { t } from '../i18n';
 
 export type FeedItem = {
   spec: Spec;
   title: string;
-  /** "DAILY 1/3", "SHARED SIM" or "" */
+  /** "DAILY 1/3", "SHARED SIM", "CHALLENGE" or "" */
   tag: string;
   dailyKey?: string;
   /** The dry run, so the result is known before playback (and pick options can be built). */
   preview: Sim;
   /** Now and then a random sim shows off an extra the player doesn't own: a skin and trail, or a Melody Pack tune. */
   sample?: { kind: 'skins'; skin: string; trail: string } | { kind: 'melodies' };
+  /** A friend's pick that came with a share link: kept hidden until the result, then compared with yours. */
+  challenge?: { key: string; label: string };
 };
 
 const DAILY = dailySeeds as Record<string, number[]>;
@@ -58,6 +61,14 @@ export function randomSpec(
       return { kind, melody, cap: rng.pick([100, 100, 120, 150]) };
     case 'blocks':
       return { kind, melody };
+    case 'breakout': {
+      // Flags more often than other contests: ring escapes and country picks are the channel's two best formats.
+      const rings = rng.pick([3, 3, 4]);
+      const n = rng.pick([3, 4, 4, 5, 6]);
+      return rng.next() < 0.6
+        ? { kind, melody, rings, countries: pickCountries(rng, n) }
+        : { kind, melody, rings, colors: pickColors(rng, n) };
+    }
     default: {
       const flags = rng.next() < (kind === 'race' ? 0.35 : 0.4);
       const n = kind === 'battle' ? rng.pick([4, 4, 5, 6, 6, 7, 8]) : rng.pick([4, 5, 6, 6, 8]);
@@ -98,7 +109,7 @@ export function dailyItems(date: string): FeedItem[] {
       spec = { ...base, seed: found ? found.seed : dailySeedStart(date, slot) };
       preview = found ? found.sim : dryRun(spec);
     }
-    return { spec, title: defaultTitle(spec), tag: `DAILY ${slot + 1}/3`, dailyKey: `${date}#${slot}`, preview };
+    return { spec, title: defaultTitle(spec), tag: t('tag.daily', { n: slot + 1 }), dailyKey: `${date}#${slot}`, preview };
   });
 }
 
@@ -109,7 +120,7 @@ export function dailyItems(date: string): FeedItem[] {
  */
 export function randomSearch(previousKind?: Spec['kind'], withPack = false): { spec: Spec; sim: Sim } {
   const rng = makeRng(Math.floor(Math.random() * 2 ** 31));
-  const kinds: Spec['kind'][] = ['escape', 'escape', 'battle', 'battle', 'race', 'orbit', 'grow', 'multiply', 'blocks'];
+  const kinds: Spec['kind'][] = ['escape', 'escape', 'breakout', 'battle', 'battle', 'race', 'orbit', 'grow', 'multiply', 'blocks'];
   let kind = rng.pick(kinds);
   if (kind === previousKind) kind = rng.pick(kinds);
   let base = randomSpec(rng, kind, new Date().getMonth(), withPack, true);
@@ -130,7 +141,7 @@ export function randomItem(previousKind?: Spec['kind'], withPack = false): FeedI
   return { spec, title: defaultTitle(spec), tag: '', preview: sim };
 }
 
-export function sharedItem(spec: Spec, tag = 'SHARED SIM'): FeedItem {
+export function sharedItem(spec: Spec, tag = t('tag.shared')): FeedItem {
   return { spec, title: defaultTitle(spec), tag, preview: dryRun(spec) };
 }
 
@@ -153,7 +164,7 @@ export function guessLine(sim: Sim): GuessLine | null {
   if (sim.spec.kind === 'grow') {
     let line = Math.round(r.bounces * (1 + sign * offset));
     if (line === r.bounces) line += sign;
-    return { value: r.bounces, line, text: `${line} BOUNCES` };
+    return { value: r.bounces, line, text: t('h.bounces', { n: line }) };
   }
   let line = Math.round(r.seconds * (1 + sign * offset) * 10) / 10;
   if (line === r.seconds) line = Math.round((line + sign * 0.1) * 10) / 10;
@@ -164,19 +175,19 @@ export function pickPrompt(sim: Sim): string {
   const g = guessLine(sim);
   // A run that times out never escapes, fills or clears, so the question is only about when it ends.
   if (g && sim.result?.completed === false) {
-    return sim.spec.kind === 'grow' ? `Over or under ${g.text.toLowerCase()}?` : `Ends in over or under ${g.text}?`;
+    return sim.spec.kind === 'grow' ? t('p.ou', { line: g.text.toLowerCase() }) : t('p.endsOU', { line: g.text });
   }
   if (g) {
     switch (sim.spec.kind) {
-      case 'escape': return `Escapes in over or under ${g.text}?`;
-      case 'grow': return `Fills in over or under ${g.text.toLowerCase()}?`;
-      case 'multiply': return `${sim.spec.cap} balls in over or under ${g.text}?`;
-      case 'blocks': return `Cleared in over or under ${g.text}?`;
+      case 'escape': return t('p.escapeOU', { line: g.text });
+      case 'grow': return t('p.growOU', { line: g.text.toLowerCase() });
+      case 'multiply': return t('p.multiplyOU', { cap: sim.spec.cap ?? '', line: g.text });
+      case 'blocks': return t('p.blocksOU', { line: g.text });
     }
-    return `Over or under ${g.text}?`;
+    return t('p.ou', { line: g.text });
   }
-  if (sim.spec.countries?.length) return 'Pick a country';
-  return sim.spec.kind === 'race' ? 'Pick a marble' : 'Pick a color';
+  if (sim.spec.countries?.length) return t('p.country');
+  return sim.spec.kind === 'race' ? t('p.marble') : t('p.color');
 }
 
 /** Pick options; `sim` is a finished dry run of the sim about to play (FeedItem.preview). */
@@ -184,8 +195,8 @@ export function pickOptions(sim: Sim): PickOption[] {
   const g = guessLine(sim);
   if (g) {
     return [
-      { key: 'under', label: `UNDER ${g.text}`, color: '#22e5ff' },
-      { key: 'over', label: `OVER ${g.text}`, color: '#ff4fd8' },
+      { key: 'under', label: t('p.under', { line: g.text }), color: '#22e5ff' },
+      { key: 'over', label: t('p.over', { line: g.text }), color: '#ff4fd8' },
     ];
   }
   return contestants(sim.spec).map((c) => ({ key: c.key, label: c.name, color: c.color, flag: c.flag }));
@@ -203,4 +214,38 @@ export function winningKey(sim: Sim): string | null {
 /** Points for a correct pick: more options, more points. Points are only a score; they can't be spent or bought. */
 export function pointsFor(sim: Sim): number {
   return isContest(sim.spec.kind) ? 10 * (sim.teams.length - 1) : 20;
+}
+
+// ---- Challenges ------------------------------------------------------------------------------------------------
+
+/** Share links carry the sharer's pick in this parameter, so whoever opens the link can try to beat it. */
+export const CHALLENGE_PARAM = 'p';
+
+/**
+ * The friend's pick from a share link, if it is one of this sim's options (anything else is ignored, so a link can
+ * never put arbitrary text on screen). `sim` is the finished dry run of the shared sim.
+ */
+export function challengeFrom(sim: Sim, raw: string | null): FeedItem['challenge'] {
+  if (!raw) return undefined;
+  const opt = pickOptions(sim).find((o) => o.key === raw);
+  return opt ? { key: opt.key, label: opt.label } : undefined;
+}
+
+/** A shared sim, with the sharer's pick when the link carries a valid one. */
+export function challengeItem(spec: Spec, raw: string | null): FeedItem {
+  const item = sharedItem(spec);
+  const challenge = challengeFrom(item.preview, raw);
+  return challenge ? { ...item, tag: t('tag.challenge'), challenge } : item;
+}
+
+/** The result line for a challenge: how your pick (null if you just watched) did against your friend's. */
+export function challengeLine(friend: { key: string; label: string }, mine: string | null, winner: string | null): string {
+  const friendRight = friend.key === winner;
+  const name = friend.label;
+  if (mine === null) return t(friendRight ? 'ch.watched' : 'ch.watchedMissed', { name });
+  const meRight = mine === winner;
+  if (meRight && friendRight) return t('ch.both');
+  if (meRight) return t('ch.beat', { name });
+  if (friendRight) return t('ch.lost', { name });
+  return t('ch.neither', { name });
 }

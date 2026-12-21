@@ -16,8 +16,16 @@ export type Stats = {
   daily: string[];
 };
 
-/** One day of daily sims: how many were played, called right, and the points earned. */
-export type DayLog = { played: number; called: number; points: number };
+/** How each daily slot went: called it, missed, just watched, or not played yet. */
+export type DayMark = 'c' | 'x' | 'w' | '-';
+
+/**
+ * One day of daily sims: how many were played, called right, and the points earned. `marks` holds one DayMark per
+ * slot (for the shareable day card); days saved before it existed don't have it.
+ */
+export type DayLog = { played: number; called: number; points: number; marks?: string };
+
+const MARKS = /^[cxw-]{3}$/;
 
 /** `id` is stable, so deleting a sim removes that sim even if another tab changed the list in the meantime. */
 export type SavedSim = { id: string; spec: Spec; savedAt: number };
@@ -126,6 +134,7 @@ export function decodeSave(raw: string | null): Saved & { damaged: boolean; rev:
     for (const [date, log] of Object.entries(saved.days)) {
       if (!DATE.test(date) || !isObj(log)) continue;
       out.days[date] = { played: count(log.played), called: count(log.called), points: count(log.points) };
+      if (typeof log.marks === 'string' && MARKS.test(log.marks)) out.days[date].marks = log.marks;
     }
   }
   if (Array.isArray(saved.sims)) {
@@ -230,13 +239,18 @@ export function onStoreSync(fn: () => void): void {
 }
 
 /** Records a finished daily sim (picked or just watched). */
-function logDaily(dailyKey: string, called: boolean, points: number): void {
+function logDaily(dailyKey: string, mark: Exclude<DayMark, '-'>, points: number): void {
   if (store.stats.daily.includes(dailyKey)) return;
   store.stats.daily.push(dailyKey);
-  const date = dailyKey.split('#')[0];
-  const day = (store.days[date] ??= { played: 0, called: 0, points: 0 });
+  const [date, slotText] = dailyKey.split('#');
+  const day = (store.days[date] ??= { played: 0, called: 0, points: 0, marks: '---' });
   day.played++;
-  if (called) {
+  const slot = Number(slotText);
+  // A day started before marks existed has no record of its earlier slots, so it stays without marks.
+  if (day.marks && Number.isInteger(slot) && slot >= 0 && slot < 3) {
+    day.marks = day.marks.slice(0, slot) + mark + day.marks.slice(slot + 1);
+  }
+  if (mark === 'c') {
     day.called++;
     day.points += points;
   }
@@ -253,13 +267,13 @@ export function recordPick(won: boolean, points: number, dailyKey?: string): voi
     } else {
       s.streak = 0;
     }
-    if (dailyKey) logDaily(dailyKey, won, points);
+    if (dailyKey) logDaily(dailyKey, won ? 'c' : 'x', points);
   });
 }
 
 export function recordWatch(dailyKey?: string): void {
   if (!dailyKey) return;
-  updateStore(() => logDaily(dailyKey, false, 0));
+  updateStore(() => logDaily(dailyKey, 'w', 0));
 }
 
 export function winRate(): number {

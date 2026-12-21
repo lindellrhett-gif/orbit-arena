@@ -6,6 +6,7 @@ import {
 } from '../physics';
 import { makeRng } from '../rng';
 import type { Spec } from '../spec';
+import { t } from '../../i18n';
 
 // race: marbles drop through a peg field, roll down 5 zig-zag ramps with bumps and 2 spinning paddles, and cross
 // a checkered finish line; first across wins.
@@ -123,7 +124,7 @@ export class RaceSim extends Sim {
         this.events.push({ type: 'finish', team: b.team, place: this.finished.length });
         if (this.finished.length === 1) {
           this.firstFinishFrame = this.frame;
-          this.finish(b.team, `${this.teams[b.team].name} WINS!`, this.finished);
+          this.finish(b.team, t('h.wins', { name: this.teams[b.team].name }), this.finished);
         }
       }
     }
@@ -133,7 +134,7 @@ export class RaceSim extends Sim {
   protected timeout(): void {
     let best = this.balls[0];
     for (const b of this.balls) if (b.y > best.y) best = b;
-    this.finish(best.team, `${this.teams[best.team].name} WINS!`, [best.team]);
+    this.finish(best.team, t('h.wins', { name: this.teams[best.team].name }), [best.team]);
   }
 
   get labels(): boolean {

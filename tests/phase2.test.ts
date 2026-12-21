@@ -91,7 +91,7 @@ describe('daily log', () => {
       recordWatch(`${d}#2`);
       recordWatch(`${d}#2`);
     }
-    expect(store.days['2026-11-02']).toEqual({ played: 3, called: 1, points: 20 });
+    expect(store.days['2026-11-02']).toEqual({ played: 3, called: 1, points: 20, marks: 'cxw' });
     expect(dailyStreak('2026-11-02')).toBe(2);
     expect(dailyStreak('2026-11-03')).toBe(2);
     expect(dailyStreak('2026-11-04')).toBe(0);

@@ -2,12 +2,13 @@
 // the app and the channel's renderer.
 
 import countryNames from '../data/countries.json';
+import { colorName, countryName, t, upper } from '../i18n';
 
-export type Kind = 'escape' | 'battle' | 'grow' | 'multiply' | 'race' | 'orbit' | 'blocks';
-export const KINDS: Kind[] = ['escape', 'battle', 'grow', 'multiply', 'race', 'orbit', 'blocks'];
+export type Kind = 'escape' | 'battle' | 'grow' | 'multiply' | 'race' | 'orbit' | 'blocks' | 'breakout';
+export const KINDS: Kind[] = ['escape', 'breakout', 'battle', 'grow', 'multiply', 'race', 'orbit', 'blocks'];
 
 /** Kinds where viewers pick a contestant; the others are guessed by time. */
-export const CONTEST_KINDS: Kind[] = ['battle', 'race', 'orbit'];
+export const CONTEST_KINDS: Kind[] = ['battle', 'race', 'orbit', 'breakout'];
 export const isContest = (kind: Kind): boolean => CONTEST_KINDS.includes(kind);
 
 export const MELODY_IDS = [
@@ -74,30 +75,25 @@ export const POPULAR_COUNTRIES = [
 export type Contestant = { key: string; name: string; color: string; flag?: string };
 
 export function contestants(spec: Spec): Contestant[] {
-  if (!isContest(spec.kind)) return [{ key: 'ball', name: 'BALL', color: '#ffffff' }];
+  if (!isContest(spec.kind)) return [{ key: 'ball', name: t('ball'), color: '#ffffff' }];
   if (spec.countries?.length) {
     return spec.countries.map((code, i) => ({
       key: code,
-      name: shortCountryName(code).toUpperCase(),
+      name: upper(countryName(code)),
       color: COUNTRY_TINTS[i % COUNTRY_TINTS.length],
       flag: code,
     }));
   }
   const colors = spec.colors?.length ? spec.colors : ['red', 'blue', 'green', 'yellow'];
-  return colors.map((c) => ({ key: c, name: c.toUpperCase(), color: own(COLORS, c) ? COLORS[c] : '#ffffff' }));
+  return colors.map((c) => ({ key: c, name: colorName(c), color: own(COLORS, c) ? COLORS[c] : '#ffffff' }));
 }
-
-const SHORT_NAMES: Record<string, string> = {
-  us: 'USA', gb: 'UK', ae: 'UAE', kr: 'Korea', kp: 'N. Korea', cd: 'DR Congo', cg: 'Congo', cf: 'C. African Rep.',
-  ba: 'Bosnia', do: 'Dominican Rep.', va: 'Vatican', ci: 'Ivory Coast', sz: 'Eswatini', tt: 'Trinidad',
-  vc: 'St Vincent', kn: 'St Kitts', ag: 'Antigua', st: 'São Tomé',
-};
 
 /** Own keys only: a plain `in` or `obj[key]` also finds Object.prototype names like "constructor". */
 const own = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key);
 
+/** A country's short display name in the app's language (see i18n). */
 export function shortCountryName(code: string): string {
-  return (own(SHORT_NAMES, code) && SHORT_NAMES[code]) || (own(COUNTRIES, code) && COUNTRIES[code]) || code.toUpperCase();
+  return countryName(code);
 }
 
 /** Run-length windows for the seed search (the channel playbook's target lengths). */
@@ -109,12 +105,14 @@ export const TARGET_SECONDS: Record<Kind, [number, number]> = {
   race: [25, 45],
   orbit: [20, 50],
   blocks: [20, 50],
+  breakout: [15, 45],
 };
 
 export function withDefaults(spec: Spec): Required<Omit<Spec, 'title' | 'colors' | 'countries'>> & Spec {
   const base = {
-    rings: 1,
-    gap_deg: spec.kind === 'battle' ? 28 : (spec.rings ?? 1) > 1 ? 30 : spec.grow ? 24 : 18,
+    rings: spec.kind === 'breakout' ? 3 : 1,
+    // Several balls find a gap much sooner than one, so breakout's gaps are narrow (16° gives 15-45 s runs at 3-4 rings).
+    gap_deg: spec.kind === 'battle' ? 28 : spec.kind === 'breakout' ? 16 : (spec.rings ?? 1) > 1 ? 30 : spec.grow ? 24 : 18,
     spin: spec.kind === 'battle' ? 40 : 60,
     grow: spec.kind === 'grow' ? 2.2 : 0,
     cap: 100,
@@ -137,21 +135,23 @@ export function defaultTitle(spec: Spec): string {
   switch (spec.kind) {
     case 'escape': {
       const rings = spec.rings ?? 1;
-      if (spec.grow) return 'It grows every bounce.\nWill it escape?';
-      return rings > 1 ? `Can it escape all ${rings} rings?` : 'Will the ball escape?';
+      if (spec.grow) return t('title.escapeGrow');
+      return rings > 1 ? t('title.escapeRings', { n: rings }) : t('title.escape');
     }
     case 'battle':
-      return spec.countries?.length ? 'Which country wins?' : `${n} colors. 1 winner.`;
+      return spec.countries?.length ? t('title.battleCountries') : t('title.battleColors', { n });
     case 'race':
-      return spec.countries?.length ? 'Country marble race!' : 'Marble race: who wins?';
+      return spec.countries?.length ? t('title.raceCountries') : t('title.race');
     case 'grow':
-      return 'It grows every bounce.\nHow long to fill it?';
+      return t('title.grow');
     case 'multiply':
-      return 'Every bounce adds a ball';
+      return t('title.multiply');
     case 'orbit':
-      return spec.countries?.length ? 'Which country survives\nthe black hole?' : 'Who survives\nthe black hole?';
+      return spec.countries?.length ? t('title.orbitCountries') : t('title.orbit');
     case 'blocks':
-      return 'Can it break every block?';
+      return t('title.blocks');
+    case 'breakout':
+      return spec.countries?.length ? t('title.breakoutCountries') : t('title.breakout');
   }
 }
 
@@ -166,7 +166,7 @@ export function specToParams(spec: Spec): URLSearchParams {
   p.set('k', spec.kind);
   p.set('s', String(spec.seed));
   p.set('m', spec.melody);
-  if (spec.kind === 'escape' && spec.rings !== undefined) p.set('rings', String(spec.rings));
+  if ((spec.kind === 'escape' || spec.kind === 'breakout') && spec.rings !== undefined) p.set('rings', String(spec.rings));
   if (spec.grow) p.set('grow', String(spec.grow));
   if (spec.kind === 'multiply' && spec.cap !== undefined) p.set('cap', String(spec.cap));
   if (spec.gap_deg !== undefined) p.set('gap', String(spec.gap_deg));
@@ -195,7 +195,7 @@ export function paramsToSpec(p: URLSearchParams): Spec | null {
   const melody = (MELODY_IDS as readonly string[]).includes(p.get('m') ?? '') ? (p.get('m') as MelodyId) : 'fur_elise';
   const spec: Spec = { kind, seed: Math.floor(seed), melody };
   const rings = num(p.get('rings'), 1, 8);
-  if (kind === 'escape' && rings !== undefined) spec.rings = Math.floor(rings);
+  if ((kind === 'escape' || kind === 'breakout') && rings !== undefined) spec.rings = Math.floor(rings);
   const grow = num(p.get('grow'), 0, 6);
   if ((kind === 'escape' || kind === 'grow') && grow) spec.grow = grow;
   const cap = num(p.get('cap'), 10, 250);
