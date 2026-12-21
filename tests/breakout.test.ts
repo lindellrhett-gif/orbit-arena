@@ -38,6 +38,29 @@ describe('breakout', () => {
     expect((r.countries ?? r.colors)!.length).toBeGreaterThanOrEqual(3);
   });
 
+  it('finishes at every ring count the builder offers', () => {
+    // The gap angle that suits 3 rings was too narrow for the ball on the small inner ring of 5 or more.
+    const colors = ['red', 'blue', 'green', 'yellow'];
+    for (let rings = 1; rings <= 8; rings++) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const r = dryRun({ kind: 'breakout', seed, melody: 'canon', rings, colors }).result!;
+        expect(r.completed, `${rings} rings, seed ${seed}`).toBe(true);
+      }
+    }
+  });
+
+  it('opens every gap wide enough for the balls', () => {
+    for (const size of [0.5, 1, 1.8]) {
+      for (let rings = 1; rings <= 8; rings++) {
+        const sim = createSim({ kind: 'breakout', seed: 1, melody: 'canon', rings, gap_deg: 10, size, colors: ['red', 'blue'] }) as BreakoutSim;
+        for (const ring of sim.rings) {
+          const opening = 2 * ring.r * Math.sin(ring.gapHalf) - ring.w;
+          expect(opening, `${rings} rings, size ${size}`).toBeGreaterThan(2 * sim.balls[0].r);
+        }
+      }
+    }
+  });
+
   it('notes in the submit spec that orbit.py has no breakout yet', () => {
     const yaml = specToYaml(spec, '', 'https://example.test/');
     expect(yaml).toContain('# app kind: breakout');

@@ -1,5 +1,5 @@
 import { CX, CY, dist2 } from '../base';
-import { DEG, TAU, dcos, dsin, wrapAngle } from '../dmath';
+import { DEG, TAU, datan2, dcos, dsin, wrapAngle } from '../dmath';
 import { collideAllBalls, collideRing, holdEnergy, makeBall, rotateVelocity } from '../physics';
 import type { Spec } from '../spec';
 import { t } from '../../i18n';
@@ -8,6 +8,9 @@ import { ESCAPE_G, EscapeSim } from './escape';
 // breakout: several colored (or flag) balls start inside the innermost of a few nested rotating rings. Whichever ball
 // gets out of a ring first shatters it for everyone; the ball that breaks the outermost ring wins. Escape's rings,
 // with a winner to pick.
+
+/** A ring's opening is at least this many times what a ball needs to pass between its two rounded edges. */
+const GAP_ROOM = 1.3;
 
 export class BreakoutSim extends EscapeSim {
   override readonly maxSeconds: number = 120;
@@ -23,6 +26,12 @@ export class BreakoutSim extends EscapeSim {
     const spacing = this.rings.length > 1 ? this.rings[1].r - inner.r : 70;
     const flags = Boolean(this.spec.countries?.length);
     const r = Math.max(12, Math.min(n <= 5 ? 22 : 18, (spacing - inner.w) * 0.32) + (flags ? 2 : 0)) * this.spec.size;
+    // The same angle opens less room on a small ring. Where a ball couldn't get through (five or more rings, a narrow
+    // gap or big balls), widen that ring's gap until it can.
+    for (const ring of this.rings) {
+      const s = Math.min(0.9, (GAP_ROOM * (r + ring.w / 2)) / ring.r);
+      ring.gapHalf = Math.max(ring.gapHalf, datan2(s, Math.sqrt(1 - s * s)));
+    }
     const room = Math.max(10, inner.r - inner.w - r - 8);
     for (let i = 0; i < n; i++) {
       let x = CX, y = CY;

@@ -10,7 +10,7 @@
 - Speed: Skip is instant, the next sim is found in the background, melody notes are built before they play, and saving a
   video draws the arena once per frame.
 - Fixes: battle and orbit no longer crash at their time limit when no ball is left, and a purchase that finishes after
-  Extras was closed redraws the open screen.
+  Extras was closed redraws the open screen. Long winner names shrink to fit the frame.
 - Store: new names, subtitles, keywords and screenshot captions that lead with marble race, ball escape and flag
   battles, plus an English (UK) page.
 

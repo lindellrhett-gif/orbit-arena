@@ -35,6 +35,8 @@ export type EndCard = { alpha: number; tagline: string; stores: string; search: 
 type LabelTag = { id: number; text: string; x: number; y: number; r: number; color: string };
 /** Widest a name label may be before its font shrinks (canvas is 1080 wide). */
 const LABEL_MAX_W = 300;
+/** Widest result headline (WINS! and so on), in the 1080-wide frame; longer ones shrink. */
+const PILL_TEXT_MAX = 900;
 
 export class Renderer {
   readonly canvas: HTMLCanvasElement;
@@ -655,7 +657,11 @@ export class Renderer {
     const r = sim.result!;
     const color = r.winner >= 0 ? sim.teams[r.winner].color : '#8b5cff';
     ctx.font = `700 70px ${FONT}`;
-    const w = Math.max(420, ctx.measureText(r.headline).width + 110);
+    // Long country names (many are, in other languages) shrink to stay inside the frame.
+    const full = ctx.measureText(r.headline).width;
+    const size = full > PILL_TEXT_MAX ? Math.floor((70 * PILL_TEXT_MAX) / full) : 70;
+    ctx.font = `700 ${size}px ${FONT}`;
+    const w = Math.max(420, Math.min(full, PILL_TEXT_MAX) + 110);
     const h = 128;
     const y = sim.spec.kind === 'race' ? 1000 : CY;
     ctx.globalAlpha = 0.92;
