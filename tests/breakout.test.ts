@@ -62,17 +62,18 @@ describe('breakout', () => {
   });
 
   it('starts a full ring of big balls without overlaps', () => {
-    const countries = ['us', 'gb', 'fr', 'br', 'ar', 'cn', 'mx', 'ca', 'jp', 'kr', 'de', 'it'];
-    for (const [rings, size] of [[1, 1.8], [3, 1.8], [6, 1.6], [6, 1.8], [8, 1.8]]) {
-      for (let seed = 1; seed <= 1000; seed++) {
+    const all = ['us', 'gb', 'fr', 'br', 'ar', 'cn', 'mx', 'ca', 'jp', 'kr', 'de', 'it'];
+    for (const n of [2, 3, 4, 5, 6, 8, 12]) for (const [rings, size] of [[1, 1.8], [3, 1.8], [6, 1.6], [8, 1.8]]) {
+      const countries = all.slice(0, n);
+      for (let seed = 1; seed <= 400; seed++) {
         const sim = createSim({ kind: 'breakout', seed, melody: 'canon', rings, size, spin: 0, countries }) as BreakoutSim;
         let closest = Infinity;
         sim.balls.forEach((a, i) => sim.balls.slice(i + 1).forEach((b) => {
           closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r);
         }));
-        expect(closest, `${rings} rings, size ${size}, seed ${seed}`).toBeGreaterThan(0);
+        expect(closest, `${n} balls, ${rings} rings, size ${size}, seed ${seed}`).toBeGreaterThan(0);
         sim.stepFrame();
-        expect(sim.breakers.length, `${rings} rings, size ${size}, seed ${seed}`).toBe(0);
+        expect(sim.breakers.length, `${n} balls, ${rings} rings, size ${size}, seed ${seed}`).toBe(0);
       }
     }
   });

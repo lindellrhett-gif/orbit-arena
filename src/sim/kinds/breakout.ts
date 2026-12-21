@@ -36,18 +36,28 @@ export class BreakoutSim extends EscapeSim {
       ring.gapHalf = Math.max(ring.gapHalf, datan2(s, Math.sqrt(1 - s * s)));
     }
     const room = Math.max(10, inner.r - inner.w - r - 8);
+    let placed = true;
     for (let i = 0; i < n; i++) {
-      let x = CX, y = CY;
-      for (let tries = 0; tries < 200; tries++) {
+      let x = CX, y = CY, free = false;
+      for (let tries = 0; tries < 200 && !free; tries++) {
         const a = this.rng.range(0, TAU);
         const d = this.rng.range(0, room);
         x = CX + d * dcos(a);
         y = CY + d * dsin(a);
-        if (this.balls.every((o) => dist2(o.x, o.y, x, y) > (o.r + r + 6) * (o.r + r + 6))) break;
+        free = this.balls.every((o) => dist2(o.x, o.y, x, y) > (o.r + r + 6) * (o.r + r + 6));
       }
+      placed &&= free;
       const a = this.rng.range(0, TAU);
       const s = this.rng.range(700, 1000);
       this.balls.push(makeBall(i, i, x, y, s * dcos(a), s * dsin(a), r));
+    }
+    // Big balls can block each other out: then start them evenly spaced around the ring, where they always fit.
+    if (!placed) {
+      const turn = this.rng.range(0, TAU);
+      for (const b of this.balls) {
+        b.x = CX + room * dcos(turn + (TAU * b.id) / n);
+        b.y = CY + room * dsin(turn + (TAU * b.id) / n);
+      }
     }
   }
 
