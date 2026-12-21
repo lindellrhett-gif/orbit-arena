@@ -11,6 +11,8 @@ import { ESCAPE_G, EscapeSim } from './escape';
 
 /** A ring's opening is at least this many times what a ball needs to pass between its two rounded edges. */
 const GAP_ROOM = 1.3;
+/** The balls cover at most this share of the inner ring, so they can all start without touching. */
+const START_FILL = 0.25;
 
 export class BreakoutSim extends EscapeSim {
   override readonly maxSeconds: number = 120;
@@ -25,7 +27,8 @@ export class BreakoutSim extends EscapeSim {
     const inner = this.rings[0];
     const spacing = this.rings.length > 1 ? this.rings[1].r - inner.r : 70;
     const flags = Boolean(this.spec.countries?.length);
-    const r = Math.max(12, Math.min(n <= 5 ? 22 : 18, (spacing - inner.w) * 0.32) + (flags ? 2 : 0)) * this.spec.size;
+    const wanted = Math.max(12, Math.min(n <= 5 ? 22 : 18, (spacing - inner.w) * 0.32) + (flags ? 2 : 0)) * this.spec.size;
+    const r = Math.min(wanted, (inner.r - inner.w) * Math.sqrt(START_FILL / n) - 3);
     // The same angle opens less room on a small ring. Where a ball couldn't get through (five or more rings, a narrow
     // gap or big balls), widen that ring's gap until it can.
     for (const ring of this.rings) {

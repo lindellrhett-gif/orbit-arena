@@ -61,6 +61,22 @@ describe('breakout', () => {
     }
   });
 
+  it('starts a full ring of big balls without overlaps', () => {
+    const countries = ['us', 'gb', 'fr', 'br', 'ar', 'cn', 'mx', 'ca', 'jp', 'kr', 'de', 'it'];
+    for (const [rings, size] of [[1, 1.8], [3, 1.8], [6, 1.6], [6, 1.8], [8, 1.8]]) {
+      for (let seed = 1; seed <= 1000; seed++) {
+        const sim = createSim({ kind: 'breakout', seed, melody: 'canon', rings, size, spin: 0, countries }) as BreakoutSim;
+        let closest = Infinity;
+        sim.balls.forEach((a, i) => sim.balls.slice(i + 1).forEach((b) => {
+          closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r);
+        }));
+        expect(closest, `${rings} rings, size ${size}, seed ${seed}`).toBeGreaterThan(0);
+        sim.stepFrame();
+        expect(sim.breakers.length, `${rings} rings, size ${size}, seed ${seed}`).toBe(0);
+      }
+    }
+  });
+
   it('notes in the submit spec that orbit.py has no breakout yet', () => {
     const yaml = specToYaml(spec, '', 'https://example.test/');
     expect(yaml).toContain('# app kind: breakout');
