@@ -56,6 +56,7 @@ export class Synth {
       silent.start();
     }
     if (this.ctx.state !== 'running') void this.ctx.resume();
+    this.warm();
   }
 
   private masterGain: GainNode | null = null;
@@ -81,6 +82,32 @@ export class Synth {
     this.notes = MELODIES[id].notes;
     this.index = 0;
     this.lastNoteAt = -1;
+    this.warm();
+  }
+
+  private warming = 0;
+
+  /**
+   * Builds the current melody's notes (and the result chord and elimination thud) ahead of time, one per task while
+   * the page is otherwise idle. Each takes a few milliseconds, several times that on older phones, which built
+   * mid-animation on a note's first bounce would drop frames. Needs the audio context, so it starts at unlock().
+   */
+  private warm(): void {
+    if (!this.ctx) return;
+    const root = 60 + (this.notes[0] % 12);
+    const todo = [...new Set([...this.notes, ...[0, 4, 7, 12, 16].map((s) => root + s), 43])].filter((m) => !this.cache.has(m));
+    const run = ++this.warming;
+    const later = (fn: () => void) =>
+      typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 500 }) : setTimeout(fn, 0);
+    const next = () => {
+      // A newer melody started warming: stop this one.
+      if (run !== this.warming) return;
+      const midi = todo.shift();
+      if (midi === undefined) return;
+      this.buffer(midi);
+      later(next);
+    };
+    later(next);
   }
 
   /** Plays the next melody note for a bounce at sim time `t` (seconds), respecting the minimum gap. */
