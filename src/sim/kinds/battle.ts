@@ -85,8 +85,14 @@ export class BattleSim extends Sim {
   }
 
   protected timeout(): void {
-    // Closest to the center survives.
-    let best = this.balls.find((b) => b.live)!;
+    // Closest to the center survives. With nobody left (a lone contestant fell out, so no one was ever "last one
+    // in"), the last one out wins rather than crashing on a missing ball.
+    let best = this.balls.find((b) => b.live);
+    if (!best) {
+      const w = this.eliminated[this.eliminated.length - 1] ?? 0;
+      this.finish(w, `${this.teams[w].name} WINS!`, [...this.eliminated]);
+      return;
+    }
     for (const b of this.balls) {
       if (b.live && dist2(b.x, b.y, CX, CY) < dist2(best.x, best.y, CX, CY)) best = b;
     }
