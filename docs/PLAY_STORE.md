@@ -38,10 +38,11 @@ Marble race, ball escape and flag battle sims in one app. Guess the winner, then
 
 Orbit Arena turns satisfying physics sims into a quick guessing game. Before each run, pick the color, country or marble you think wins, or guess over or under. Then watch the marbles race, the balls bounce and the country flags battle it out. Every bounce plays the next note of a public-domain melody, so each run sounds as satisfying as it looks.
 
-SEVEN KINDS OF SATISFYING SIMS
+EIGHT KINDS OF SATISFYING SIMS
 • Marble race: marbles race down zig-zag ramps. Pick the marble or country that crosses the line first.
 • Ball escape: balls bounce inside spinning rings until they find the gap and escape. Guess how long it takes.
 • Flag battle: country balls battle to stay inside the arena. Back your country and watch it fight to the end.
+• Breakout: countries or colors race out of nested spinning rings. The first one out wins.
 • Color battle: the same battle with colors instead of flags.
 • Black hole survival: marbles circle a black hole. Pick the one that survives the pull.
 • Grow: a ball grows bigger with every bounce. Guess how long the run lasts.

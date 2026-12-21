@@ -9,7 +9,7 @@ import { findFitting, findRandom } from './app/background';
 import { type BuildResult, openBuilder } from './app/builder';
 import { EXPORT_WIDTH, HD_EXPORT_WIDTH, VideoRecorder, deliverFile, fileExtension, recordingMime } from './app/export';
 import {
-  CHALLENGE_PARAM, type FeedItem, challengeItem, challengeLine, dailyItems, dateKey, guessLine, pickOptions, pickPrompt,
+  CHALLENGE_PARAM, type FeedItem, challengeItem, challengeLine, dailyItems, dateKey, guessLine, pickCode, pickOptions, pickPrompt,
   pointsFor, randomItem, winningKey,
 } from './app/feed';
 import { askForReview, hasWindowButtons, isNative, onSaveFailed, openExternal, resultHaptic, shareLink, tapHaptic } from './app/platform';
@@ -194,7 +194,11 @@ function nextItem(): FeedItem {
   return next;
 }
 
+/** Goes up with every sandbox Play tap, loaded sim and recording, so a slow sandbox search never replaces a newer run. */
+let builds = 0;
+
 function load(next: FeedItem, watchOnly = false): void {
+  builds++;
   stopRecording(false);
   item = next;
   lastKind = next.spec.kind;
@@ -413,15 +417,14 @@ function shareUrl(): string {
 
 /**
  * Shares the sim. After a pick, the link carries it as a challenge: whoever opens it picks without seeing it, then
- * finds out who called it. The text never gives away the result.
+ * finds out who called it. Neither the text nor the link says what you picked or whether you were right.
  */
 async function share(): Promise<void> {
-  const key = winningKey(sim);
   let text = isContest(item.spec.kind) ? t('share.guess') : t('share.ou');
   let url = shareUrl();
   if (picked) {
-    text = picked === key ? t('share.called') : t('share.missed');
-    url += `&${CHALLENGE_PARAM}=${encodeURIComponent(picked)}`;
+    text = t('share.challenge');
+    url += `&${CHALLENGE_PARAM}=${pickCode(item.spec, picked)}`;
   }
   const res = await shareLink(text, url);
   if (res === 'copied') toast(t('t.linkCopied'));
@@ -490,6 +493,7 @@ async function saveVideo(): Promise<void> {
   }
   rec.onError = () => abortRecording(t('t.videoStopped'));
   if (!store.settings.sound) toast(t('t.silent'));
+  builds++;
   // Replay the run from the start onto the export canvas while recording it.
   sim = createSim(item.spec);
   renderer.reset();
@@ -585,9 +589,6 @@ function showShop(focus: ProductId | null = null): void {
     if (!el.builder.hidden) showBuilder(null);
   });
 }
-
-/** Counts Play taps in the sandbox, so only the latest one's sim loads. */
-let builds = 0;
 
 function playBuilt({ spec, fit }: BuildResult): void {
   setPanel(el.builder, false);

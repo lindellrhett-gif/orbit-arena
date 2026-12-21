@@ -45,7 +45,7 @@ function ballR(spec: Spec, rings: number): number | undefined {
  */
 export function specToYaml(spec: Spec, credit: string, link: string): string {
   const s = withDefaults(spec);
-  const lines = ['# Orbit Arena sim made in the app', `kind: ${spec.kind}`, `title: ${JSON.stringify(defaultTitle(spec))}`];
+  const lines = ['# Orbit Arena sim made in the app', `kind: ${spec.kind === 'breakout' ? 'escape' : spec.kind}`, `title: ${JSON.stringify(defaultTitle(spec))}`];
   // Melody Pack tunes and the carols aren't in orbit.py's MELODIES (it would stop with a KeyError), so use its
   // default tune, or Jingle Bells for a carol.
   const m = MELODIES[spec.melody];
@@ -76,7 +76,7 @@ export function specToYaml(spec: Spec, credit: string, link: string): string {
       lines.push('field_r: 290', 'block: 34', 'speed: 950', 'split_every: 15', 'max_balls: 6');
       break;
     case 'breakout':
-      // Not in orbit.py yet: the closest it has is a multi-ring escape. The app link replays the real run.
+      // Not in orbit.py yet, so the spec asks for the closest it has, a multi-ring escape. The app link replays the real run.
       lines.splice(1, 0, '# app kind: breakout (several balls, first out of every ring wins; not in orbit.py yet)');
       lines.push(`rings: ${s.rings}`, `gap_deg: ${s.gap_deg}`, spin);
       break;

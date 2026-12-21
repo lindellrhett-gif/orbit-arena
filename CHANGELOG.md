@@ -4,7 +4,7 @@
 
 - New kind, Breakout: three to six country or color balls start inside nested spinning rings, and the first one out of
   every ring wins. It comes up in the random feed and in Build your own. Daily sims are unchanged.
-- Challenge a friend: a shared link carries your pick, hidden until the result, and the result says who called it.
+- Challenge a friend: a shared link carries your pick as a code, hidden until the result, which says who called it.
 - Finishing the day's three sims shows a "Daily done" card with one square per sim, a streak and a Share button.
 - The app is in Japanese, Spanish and Portuguese (Brazil) as well as English, and follows the device language.
 - Speed: Skip is instant, the next sim is found in the background, melody notes are built before they play, and saving a

@@ -222,12 +222,23 @@ export function pointsFor(sim: Sim): number {
 export const CHALLENGE_PARAM = 'p';
 
 /**
- * The friend's pick from a share link, if it is one of this sim's options (anything else is ignored, so a link can
- * never put arbitrary text on screen). `sim` is the finished dry run of the shared sim.
+ * A pick as it appears in a share link: a short code that differs from sim to sim, so reading the link doesn't give
+ * the pick away (FNV-1a over the seed and the option key). It hides the pick from a glance, not from someone who
+ * works it out.
+ */
+export function pickCode(spec: Spec, key: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of `${spec.kind}:${spec.seed}:${key}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/**
+ * The friend's pick from a share link, if its code is one of this sim's options (anything else is ignored, so a link
+ * can never put arbitrary text on screen). `sim` is the finished dry run of the shared sim.
  */
 export function challengeFrom(sim: Sim, raw: string | null): FeedItem['challenge'] {
   if (!raw) return undefined;
-  const opt = pickOptions(sim).find((o) => o.key === raw);
+  const opt = pickOptions(sim).find((o) => pickCode(sim.spec, o.key) === raw);
   return opt ? { key: opt.key, label: opt.label } : undefined;
 }
 

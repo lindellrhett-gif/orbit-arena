@@ -41,6 +41,8 @@ describe('breakout', () => {
   it('notes in the submit spec that orbit.py has no breakout yet', () => {
     const yaml = specToYaml(spec, '', 'https://example.test/');
     expect(yaml).toContain('# app kind: breakout');
+    expect(yaml).toMatch(/^kind: escape$/m);
+    expect(yaml).not.toMatch(/^kind: breakout$/m);
     expect(yaml).toContain('rings: 3');
   });
 });
