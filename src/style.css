@@ -258,7 +258,8 @@ a { color: var(--blue); }
   -webkit-user-select: text;
   user-select: text;
 }
-#submit-sheet { max-height: calc(100% - 16px); overflow-y: auto; }
+/* Many choices on a short screen, or a tall form: scroll inside the frame rather than run off its top. */
+#pick, #submit-sheet { max-height: calc(100% - 16px); overflow-y: auto; }
 #submit-sheet .small { margin: 0 0 4px; }
 
 .rec {

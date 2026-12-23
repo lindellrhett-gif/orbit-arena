@@ -38,6 +38,46 @@ describe('breakout', () => {
     expect((r.countries ?? r.colors)!.length).toBeGreaterThanOrEqual(3);
   });
 
+  it('finishes at every ring count the builder offers', () => {
+    // The gap angle that suits 3 rings was too narrow for the ball on the small inner ring of 5 or more.
+    const colors = ['red', 'blue', 'green', 'yellow'];
+    for (let rings = 1; rings <= 8; rings++) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const r = dryRun({ kind: 'breakout', seed, melody: 'canon', rings, colors }).result!;
+        expect(r.completed, `${rings} rings, seed ${seed}`).toBe(true);
+      }
+    }
+  });
+
+  it('opens every gap wide enough for the balls', () => {
+    for (const size of [0.5, 1, 1.8]) {
+      for (let rings = 1; rings <= 8; rings++) {
+        const sim = createSim({ kind: 'breakout', seed: 1, melody: 'canon', rings, gap_deg: 10, size, colors: ['red', 'blue'] }) as BreakoutSim;
+        for (const ring of sim.rings) {
+          const opening = 2 * ring.r * Math.sin(ring.gapHalf) - ring.w;
+          expect(opening, `${rings} rings, size ${size}`).toBeGreaterThan(2 * sim.balls[0].r);
+        }
+      }
+    }
+  });
+
+  it('starts a full ring of big balls without overlaps', () => {
+    const all = ['us', 'gb', 'fr', 'br', 'ar', 'cn', 'mx', 'ca', 'jp', 'kr', 'de', 'it'];
+    for (const n of [2, 3, 4, 5, 6, 8, 12]) for (const [rings, size] of [[1, 1.8], [3, 1.8], [6, 1.6], [8, 1.8]]) {
+      const countries = all.slice(0, n);
+      for (let seed = 1; seed <= 400; seed++) {
+        const sim = createSim({ kind: 'breakout', seed, melody: 'canon', rings, size, spin: 0, countries }) as BreakoutSim;
+        let closest = Infinity;
+        sim.balls.forEach((a, i) => sim.balls.slice(i + 1).forEach((b) => {
+          closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r);
+        }));
+        expect(closest, `${n} balls, ${rings} rings, size ${size}, seed ${seed}`).toBeGreaterThan(0);
+        sim.stepFrame();
+        expect(sim.breakers.length, `${n} balls, ${rings} rings, size ${size}, seed ${seed}`).toBe(0);
+      }
+    }
+  });
+
   it('notes in the submit spec that orbit.py has no breakout yet', () => {
     const yaml = specToYaml(spec, '', 'https://example.test/');
     expect(yaml).toContain('# app kind: breakout');
